@@ -96,7 +96,7 @@ function renderSeats(){var box=$('seatbox'),cn=$('course').value,list=(SEAT.coho
     html+='<div id="smcard"></div>';box.innerHTML=html;box.style.display='block';
     Array.prototype.forEach.call(box.querySelectorAll('.sm-s[data-t]'),function(el){el.onclick=function(){pickSeat(el.getAttribute('data-t'),el.getAttribute('data-p'))}});Array.prototype.forEach.call(box.querySelectorAll('[data-c]'),function(el){el.onclick=function(){pickPeriod(el.getAttribute('data-c'))}});
     // فئة ممتلئة: رسالة أولوية الحجز بنفس العرض
-    m.tiers.forEach(function(t){if(!t.left)$('smcard').insertAdjacentHTML('beforeend','<div class="sm-hot">🔥 مقاعد '+t.name+' عليها طلب مرتفع الآن — سجّل بياناتك خلال دقيقة لتضمن عرضك، ويتواصل معك مستشار القبول لتأكيد مقعدك. <button type="button" class="sm-s" style="width:auto;padding:0 8px;background:'+TC[t.tier]+'" data-hot="'+t.tier+'">احجز أولويتي</button></div>')});
+    m.tiers.forEach(function(t){if(!t.left)$('smcard').insertAdjacentHTML('beforeend','<div class="sm-hot">🔥 مقاعد '+t.name+' عليها طلب مرتفع الآن — سجّل بياناتك خلال دقيقة لتضمن عرضك، ويتواصل معك مستشار القبول لتأكيد مقعدك. <button type="button" class="sm-s" style="width:auto;padding:0 8px;background:'+TC[t.tier]+'" data-hot="'+t.tier+'">سجّل اهتمامي</button></div>')});
     Array.prototype.forEach.call(box.querySelectorAll('[data-hot]'),function(el){el.onclick=function(){pickSeat(el.getAttribute('data-hot'),0)}});
   }).catch(function(){box.style.display='none'})}
 function pickSeat(k,p){var m=SEAT.map,t=m.tiers.filter(function(x){return x.tier===k})[0];SEAT.tier=k;
@@ -141,7 +141,7 @@ function wz1(){var e=$('err1');e.textContent='';
   fetch(AQ.url+'/rest/v1/rpc/seat_invite_public',{method:'POST',headers:{apikey:AQ.anon,Authorization:'Bearer '+AQ.anon,'Content-Type':'application/json'},body:JSON.stringify({p_phone:$('phone').value,p_name:$('name').value,p_course:crsVal()})})
     .then(function(r){return r.json()}).then(function(t){if(t&&typeof t==='string')SEAT.inv=t;return sq('seat_invite_open_g',{p_token:SEAT.inv,p_gender:gnd()||null})}).then(function(x){if(x&&x.ok)SEAT.cohorts=x.cohorts||[];open()}).catch(open)}
 function wzSeats(){SEAT.tier='';$('wzn2').style.display='none';var cn=$('course').value,list=(SEAT.cohorts||[]).filter(function(x){return x.course===cn});
-  if(!list.length){$('seatbox').style.display='none';$('wzno').style.display='block';$('wzno').textContent='🔥 مقاعد هذه الدورة تُفتح قريباً — أكمل حجز أولويتك ويتواصل معك مستشار القبول قبل الجميع.';$('wzn2').style.display='block';return}
+  if(!list.length){$('seatbox').style.display='none';$('wzno').style.display='block';$('wzno').textContent='🔥 مقاعد هذه الدورة تُفتح قريباً — أكمل تسجيل اهتمامك ويتواصل معك مستشار القبول قبل الجميع.';$('wzn2').style.display='block';return}
   $('wzno').style.display='none';renderSeats()}
 function wzSum(){var cn=$('course').value,m=SEAT.map,t=m&&SEAT.tier?m.tiers.filter(function(x){return x.tier===SEAT.tier})[0]:null,h=(SEAT.cohorts||[]).filter(function(x){return x.cohort===SEAT.cohort})[0];
   var row=function(a,b,st){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0'+(st||'')+'"><span style="color:var(--mut)">'+a+'</span><span>'+b+'</span></div>'};
@@ -149,7 +149,7 @@ function wzSum(){var cn=$('course').value,m=SEAT.map,t=m&&SEAT.tier?m.tiers.filt
     (h?row('الفترة',h.tba?'الفترة القادمة':h.from&&h.to?'من '+h.from+' إلى '+h.to:esc(h.label||'')):'')+(t?row('المقعد',(SEAT.pos?'رقم '+SEAT.pos+' · ':'')+t.name+(t.badge?' ⭐':'')):row('الحجز','أولوية — يتواصل معك مستشار القبول'))+
     (t?'<div style="border-top:1px dashed var(--line);margin:6px 0"></div>'+row('السعر الأصلي','<s style="color:var(--mut)">'+fmt(t.base)+' ر.س</s>')+row('خصم فئتك','<span style="color:var(--g)">−'+t.pct+'%</span>')+row('<b style="color:var(--ink)">سعرك</b>','<b style="font-size:20px;color:'+TC[t.tier]+'">'+fmt(t.price)+' ر.س</b>'):'')+
     '</div><div class="sm-hot" style="margin-top:8px">⏳ السعر والمقعد محجوزان لك 24 ساعة بعد التثبيت</div>';
-  $('go').firstChild.textContent=t?'ثبّت مقعدك الآن':'احجز أولويتك الآن'}
+  $('go').firstChild.textContent=t?'ثبّت مقعدك الآن':'سجّل اهتمامك الآن'}
 // ▢ المقاعد مربعات (قرار المالك 2026-10-25) + فتح على دفعات: نصف مقاعد كل فئة (ربع البريميوم) «يُفتح لاحقاً» ولا يُفتح إلا بعد امتلاء البقية من نفس الفئة
 var HOLD={premium:0.25,plus:0.5,basic:0.5};
 function seatsPaint(){var box=$('seatbox');if(!box)return;

@@ -1933,7 +1933,7 @@ function emPrev(){var d=EM.d||{},x=window.open('','_blank');if(!x)return alert('
 function emSend(el){var n=Number(($('emsz')||{}).value)||0;if(!n)return alert('اختر حجم الدفعة');if(!confirm('ستدخل '+n+' رسالة الطابور + نسخة لك أولاً. تُرسل من info@ بين 7 صباحاً و12 ليلاً ضمن الحد اليومي. متابعة؟'))return;
   var done=campBusy(el,'⏳ جارٍ التجهيز…');rpc('app_email_batch',{token:TOK,campaign_id:EM.id,size:n,pin:''}).then(function(r){done();if(!r||r.ok===false)return alert((r&&r.error)||'تعذّر');alert('✅ الدفعة #'+r.batch_no+': دخل الطابور '+r.queued+' + نسختك ('+r.owner_first+'). المتبقي اليوم '+r.left_today);emLoad()}).catch(function(e){done();alert(e.message)})}
 /* 📊 نتائج الحملة (v2-96، التصميم المعتمد docs/mockups/email-campaign-results.html + حكم «خريطة النظام»): قمع أُرسل بلا خطأ ← تفاعل ← تحوّل (واتساب «محتمل» فقط، المرتد «غير متاح»). الأسماء فقط عند تفعيل email_track_people */
-var EM_BTN={REG:'احجز أولويتي',CARD:'اطلب بطاقتي المجانية',SHARE:'أرسلها لمن يهمك',CAT:'كتالوج البرامج',WA:'واتساب'};
+var EM_BTN={REG:'سجّل اهتمامي',CARD:'اطلب بطاقتي المجانية',SHARE:'أرسلها لمن يهمك',CAT:'كتالوج البرامج',WA:'واتساب'};
 var EM_STEP={sent:'📤 أُرسل بلا خطأ',engaged:'👆 تفاعل (ضغط أي زر)',converted:'🏆 تحوّل (سجّل بعد الضغط)',wa:ico('wa')+' واتساب (محتمل)'};
 function emPct(n,base){n=Number(n)||0;base=Number(base)||0;return base>0?Math.round(n*1000/base)/10:0}
 function emFun(d){d=d||{};var s=Number(d.sent_ok)||0;return [['sent',s,s?100:0],['engaged',Number(d.engaged)||0,emPct(d.engaged,s)],['converted',Number(d.converted)||0,emPct(d.converted,s)]]}
