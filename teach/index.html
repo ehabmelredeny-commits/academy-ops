@@ -40,5 +40,5 @@ function view(){rpc('ac_teach_view',{t:T,k:K}).then(function(d){if(!d.ok){K='';t
 function saveMeet(){var u=($('mu').value||'').trim();rpc('ac_teach_set_meet',{t:T,k:K,url:u}).then(function(r){if(!r.ok)return $('er').textContent=why(r);view()})}
 function mark(b){b.disabled=true;rpc('ac_teach_mark',{t:T,k:K,enrollment_id:b.dataset.e,st:b.dataset.s}).then(function(r){if(!r.ok){b.disabled=false;return $('er').textContent=why(r)}view()})}
 document.addEventListener('contextmenu',function(e){e.preventDefault()});
-start();setInterval(function(){if(K&&document.activeElement!==$('mu'))view()},60000);
+start();setInterval(function(){if(K&&!document.hidden&&document.activeElement!==$('mu'))view()},120000);
 </script></body></html>
