@@ -125,7 +125,7 @@ function render(){
   var g=E.progress||{},c=E.cohort,p=E.program,ss=E.sessions||[],held=ss.filter(function(s){return s.st}).length;
   if(PANE==='home'){
     var hrs=ss.filter(function(s){return s.st}).reduce(function(t,s){return t+Number(s.hours||0)},0),ns=nextSess(E);
-    html+='<div id="cgw"></div><div id="live"></div><div id="pwah"></div><div class="pane on cols">';
+    html+='<div id="cgw"></div><div id="live"></div><div id="rvw"></div><div id="pwah"></div><div class="pane on cols">';
     html+='<div><div class="card"><h3>📈 تقدّمك في البرنامج</h3><div class="row" style="border:0;padding:0"><span class="sm mut">الجلسة '+held+' من '+ss.length+'</span><span class="sm mut">'+(p.hours?Math.round(hrs)+' / '+p.hours+' ساعة':'')+'</span></div><div class="m"><i style="width:'+(ss.length?Math.round(100*held/ss.length):0)+'%;background:var(--a)"></i></div></div>';
     html+='<div class="card"><div class="two">'+bar(pct(g.attendance_pct),r.attendance_min,'حضورك','المطلوب '+r.attendance_min+'%')+bar(pct(g.score_now),r.pass_min,'معدلك','النجاح '+r.pass_min+'%')+'</div><div class="xs mut" style="margin-top:6px">التأخير يُحسب حضوراً · الغياب بعذر مقبول لا يُحسب عليك</div></div></div>';
     html+='<div>'+(E.cert?certTeaser()+nextStep():'')+'<div class="card"><h3>🗓 الجلسة القادمة <a class="r" href="#" onclick="go(\'sch\');return false">الجدول كاملاً ‹</a></h3>'+(ns?'<div class="next"><div class="date">'+DAYS[new Date(ns.day+'T12:00:00').getDay()]+'<small>'+dAr(ns.day,{day:'numeric',month:'short'})+'</small></div><div><b>جلسة '+ns.n+(ns.topic?' — '+esc(ns.topic):'')+'</b><div class="sm mut">'+esc([(c.time_from||'')+(c.time_to?' – '+c.time_to:''),c.place,c.trainer?'المدرب: '+c.trainer:'',ns.kind].filter(function(x){return x&&x.trim()}).join(' · '))+'</div></div></div>':'<div class="sm mut">'+(ss.length?'انتهت الجلسات':'يُعلن الجدول قريباً')+'</div>')+'</div>';
@@ -251,12 +251,60 @@ function cgNotice(b){var x=CGD.items[+b.dataset.i];rpc('city_group_notice',{toke
     '<div class="tnd">⚠️ '+esc(n.disclaimer)+'</div><div class="xs mut">رقم الإشعار: <b dir="ltr">'+esc(n.no)+'</b></div><div class="xs mut" style="margin-top:6px">'+esc(n.licence).replace(/(STI-License[0-9]+)/,'<bdi>$1</bdi>')+'<br><span class="tg">السعد طريق المجد</span></div></div>'+
     '<div class="noprint" style="display:flex;gap:8px;margin-top:10px"><button class="btn p" style="flex:1" onclick="cgPrint()">🖨 طباعة / حفظ PDF</button><button class="btn" onclick="cgClose()">إغلاق</button></div></div>';document.body.appendChild(s)}).catch(function(){alert('تعذّر الاتصال')})}
 function cgPrint(){document.body.classList.add('tnprint');setTimeout(function(){print();document.body.classList.remove('tnprint')},50)}
-function liveUI(){var el=$('live');if(!el||!SESS)return;rpc('ac_live',{token:SESS}).then(function(r){var L=r&&r.live;if(!L){el.innerHTML='';return}
-  el.innerHTML='<div class="card" style="border:2px solid #D4A853"><h3>🎥 محاضرتك أونلاين اليوم</h3><div class="sm">الجلسة '+L.n+(L.topic?' · '+esc(L.topic):'')+' · '+esc(L.from||'')+' – '+esc(L.to||'')+'</div>'+
-    (L.open?'<button class="btn p" style="width:100%;margin-top:10px;min-height:46px;font-size:15px" data-id="'+L.id+'" onclick="liveJoin(this)">▶ ادخل المحاضرة الآن</button><div class="xs mut" style="margin-top:6px">يُسجَّل حضورك تلقائياً عند الدخول · التأخر أكثر من 15 دقيقة يُحسب «متأخر»</div>'
-     :'<div class="xs mut" style="margin-top:8px">⏳ يُفتح زر الدخول قبل البداية بـ30 دقيقة (بعد '+L.mins_to_open+' دقيقة)</div>')+'</div>';
-  if(!L.open)setTimeout(liveUI,60000)}).catch(function(){})}
-function liveJoin(b){b.disabled=true;var w=window.open('about:blank','_blank');rpc('ac_live_join',{token:SESS,session_id:b.dataset.id}).then(function(r){b.disabled=false;if(!r.ok){if(w)w.close();alert({time:'خارج وقت الجلسة',day:'لا جلسة أونلاين اليوم',not_enrolled:'لست مسجّلاً في هذه الدفعة'}[r.reason]||'تعذّر الدخول');return}if(w)w.location.href=r.url;else location.href=r.url}).catch(function(){b.disabled=false;if(w)w.close();alert('تعذّر الاتصال')})}
+/* 🎥📼 المحاضرة أونلاين: Meet و/أو فيديو مسجّل مجدول (docs/supabase-v2-recorded-lectures.sql، قرار المالك 2026-12-09).
+   الفيديو يُشغَّل داخل البوابة فقط في نافذة الجلسة + علامة مائية متحركة (الاسم + آخر 4 أرقام) · نبضة بقاء كل 5 دقائق فقط والصفحة ظاهرة · لا استطلاع أسرع من 5 دقائق. */
+var LV={j:null,sid:null,end:0,stay:0,need:0,pm:5,last:0,pt:null,wt:null,et:null},RVW=null;
+var LVNOTE='حضورك يُحتسب ببقائك 80% من وقت المحاضرة';
+function lvStop(){clearTimeout(LV.pt);clearInterval(LV.wt);clearTimeout(LV.et);LV.pt=LV.wt=LV.et=null}
+function liveUI(){var el=$('live');if(!el||!SESS)return;
+  if(LV.j&&Date.now()<LV.end){lvPlayer();rvwUI();return}
+  rpc('ac_live',{token:SESS}).then(function(r){var L=r&&r.live,dc=r&&r.declare,h='';
+  if(dc)h+=lvDeclCard(dc.id,dc.n,dc.stay_min,dc.need_min);
+  if(L){var v=L.has_video;
+    h+='<div class="card" style="border:2px solid #D4A853"><h3>'+'🎥 الدخول للمحاضرة'+'</h3><div class="sm">📅 اليوم · '+esc(L.from||'')+' – '+esc(L.to||'')+' · الجلسة '+L.n+(L.topic?' · '+esc(L.topic):'')+'</div>'+
+    (L.open?'<button class="btn p" style="width:100%;margin-top:10px;min-height:46px;font-size:15px" data-id="'+L.id+'" data-v="'+(v?1:0)+'" onclick="liveJoin(this)">'+'▶ ادخل المحاضرة الآن'+'</button>'+
+      '<div class="xs mut" style="margin-top:6px">'+(v?'⏱ '+LVNOTE+' · وبعد انتهاء وقتها تبقى لك للمراجعة'+(L.has_meet?' · وأسئلتك المباشرة للمدرّب عبر Google Meet':''):'يُسجَّل حضورك تلقائياً عند الدخول · التأخر أكثر من 15 دقيقة يُحسب «متأخر»')+'</div>'
+     :'<div class="xs mut" style="margin-top:8px">⏳ يُفتح زر الدخول قبل البداية بـ30 دقيقة (بعد '+L.mins_to_open+' دقيقة)'+(v?' · '+LVNOTE:'')+'</div>')+'</div>'}
+  var N=r&&r.next;if(!L&&N)h+='<div class="card" style="border:2px solid #D4A853"><h3>🎥 الدخول للمحاضرة</h3><div class="sm">📅 موعد محاضرتك القادمة: <b>'+esc(dAr(N.day,{weekday:'long',day:'numeric',month:'long'}))+'</b> · '+esc(N.from||'')+' – '+esc(N.to||'')+'</div><div class="xs mut" style="margin-top:6px">الجلسة '+N.n+(N.topic?' · '+esc(N.topic):'')+' · يُفتح زر الدخول هنا قبل البداية بـ30 دقيقة — جهّز نفسك 💪</div></div>';
+  el.innerHTML=h;rvwUI();
+  if(L&&!L.open)setTimeout(liveUI,60000)}).catch(function(){})}
+function liveJoin(b){b.disabled=true;var v=b.dataset.v==='1',w=v?null:window.open('about:blank','_blank');rpc('ac_live_join',{token:SESS,session_id:b.dataset.id}).then(function(r){b.disabled=false;if(!r.ok){if(w)w.close();alert({time:'خارج وقت الجلسة',day:'لا جلسة أونلاين اليوم',not_enrolled:'لست مسجّلاً في هذه الدفعة'}[r.reason]||'تعذّر الدخول');return}
+  if(r.video){LV.j=r;LV.sid=b.dataset.id;LV.pm=r.ping_min||5;LV.stay=r.stay_min||0;LV.need=r.need_min||0;LV.end=Date.now()+(r.ends_in||0)*1000;LV.last=Date.now();lvPlayer();return}
+  if(w)w.location.href=r.url;else location.href=r.url}).catch(function(){b.disabled=false;if(w)w.close();alert('تعذّر الاتصال')})}
+function lvFrame(id,src,wm){return '<div id="'+id+'" style="position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin-top:8px" oncontextmenu="return false">'+
+  '<iframe src="'+esc(src)+'" allow="autoplay" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>'+
+  '<div class="lvwm" style="position:absolute;top:12%;left:12%;pointer-events:none;color:#fff;opacity:.38;font-size:15px;font-weight:800;text-shadow:0 0 4px #000;white-space:nowrap;transition:top 1.2s,left 1.2s;z-index:2">'+esc(wm||'')+'</div></div>'+
+  '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" data-f="'+id+'" onclick="lvFull(this)">⛶ ملء الشاشة</button></div>'}
+function lvMoveWm(){var w=document.querySelectorAll('.lvwm');for(var i=0;i<w.length;i++){w[i].style.top=(5+Math.random()*75)+'%';w[i].style.left=(3+Math.random()*60)+'%'}}
+function lvFull(b){var e=$(b.dataset.f);if(!e)return;var f=e.requestFullscreen||e.webkitRequestFullscreen;if(f)f.call(e)}
+function lvStayTxt(){return '⏱ '+LVNOTE+' · بقيت '+LV.stay+' من '+LV.need+' دقيقة مطلوبة'+(LV.stay+LV.pm>=LV.need?' <span class="chip cg">✓ حضورك مكتمل</span>':'')}
+function lvPlayer(){var el=$('live'),r=LV.j;if(!el||!r)return;lvStop();
+  el.innerHTML='<div class="card" style="border:2px solid #D4A853"><h3>🎥 الدخول للمحاضرة — استثمر كل دقيقة</h3>'+lvFrame('lvp',r.video,r.wm)+
+    '<div class="xs" id="lvs" style="margin-top:6px">'+lvStayTxt()+'</div><div class="xs mut">أبقِ هذه الصفحة ظاهرة أثناء المشاهدة — يتوقف احتساب البقاء إن انتقلت لتطبيق أو تبويب آخر</div>'+
+    (r.meet?'<a class="btn" style="width:100%;margin-top:8px" href="'+esc(r.meet)+'" target="_blank" rel="noopener">🎙 سؤالك للمدرّب مباشرة — ادخل Google Meet</a>':'')+'<div id="lvd"></div></div>';
+  LV.wt=setInterval(lvMoveWm,60000);LV.et=setTimeout(lvEnd,Math.max(0,LV.end-Date.now()));lvSched()}
+function lvSched(){clearTimeout(LV.pt);if(!LV.j||document.hidden)return;LV.pt=setTimeout(lvPing,Math.max(0,LV.last+LV.pm*60000+5000-Date.now()))}
+function lvPing(){if(!LV.j||!$('lvp')){lvStop();return}if(document.hidden)return;LV.last=Date.now();
+  rpc('ac_live_ping',{token:SESS,session_id:LV.sid}).then(function(r){if(r&&r.counted){LV.stay=r.stay_min;LV.need=r.need_min||LV.need}if(r&&r.reason==='time'){lvEnd();return}var s=$('lvs');if(s)s.innerHTML=lvStayTxt();lvSched()}).catch(function(){LV.last=Date.now()-(LV.pm-1)*60000;lvSched()})}
+document.addEventListener('visibilitychange',function(){if(!LV.j)return;if(document.hidden)clearTimeout(LV.pt);else lvSched()});
+function lvEnd(){var el=$('live'),ok=LV.stay+LV.pm>=LV.need,id=LV.sid,n=LV.j&&LV.j.n;lvStop();LV.j=null;if(!el)return;
+  el.innerHTML=ok?'<div class="card" style="border:2px solid #3fae6a"><h3>✓ أحسنت — اكتمل حضورك في المحاضرة</h3><div class="sm mut">بقيت '+LV.stay+' دقيقة · المحاضرة الآن في «📼 مراجعة المحاضرات» لترجع لها متى شئت</div></div>'
+    :lvDeclCard(id,n,LV.stay,LV.need);RVW=null;rvwUI()}
+function lvDeclCard(id,n,stay,need){return '<div class="card" id="lvdc" style="border:2px solid #e08a35"><h3>⏱ انتهت المحاضرة'+(n?' (الجلسة '+n+')':'')+'</h3><div class="sm">سجّلنا بقاءك '+(stay||0)+' دقيقة من '+(need||0)+' دقيقة مطلوبة لاحتساب الحضور ('+LVNOTE+').</div>'+
+  '<div class="xs mut" style="margin:6px 0">إن تابعت المحاضرة كاملة وانقطع الاحتساب (شبكة أو جوال)، أقرّ بذلك ويراجعه مدرّبك — الإقرار لا يُحتسب حضوراً تلقائياً.</div>'+
+  '<button class="btn" style="width:100%;min-height:44px;border:2px solid #e08a35" data-id="'+esc(id)+'" onclick="lvDeclare(this)">أقرّ أنني حضرت المحاضرة كاملة وأتحمل المسؤولية</button></div>'}
+function lvDeclare(b){if(!confirm('أقرّ أنني حضرت المحاضرة كاملة وأتحمل المسؤولية عن صحة هذا الإقرار؟'))return;b.disabled=true;
+  rpc('ac_live_declare',{token:SESS,session_id:b.dataset.id}).then(function(r){var c=$('lvdc');if(r&&r.ok){if(c)c.innerHTML='<h3>✓ وصل إقرارك لمدرّبك</h3><div class="sm mut">يراجعه ويعتمده — تظهر النتيجة في جدولك وحضورك</div>';return}
+    b.disabled=false;alert({time:'انتهت مهلة الإقرار (24 ساعة بعد المحاضرة)',decided:'حسم مدرّبك حضورك في هذه الجلسة',join:'لم تدخل هذه المحاضرة من البوابة',preview:'معاينة المالك — للعرض فقط'}[r&&r.reason]||'تعذّر — حاول مرة أخرى')}).catch(function(){b.disabled=false;alert('تعذّر الاتصال')})}
+/* 📼 مراجعة المحاضرات: تُحمَّل مرة واحدة لكل فتح للبوابة · المشاهدة لا تغيّر الحضور */
+function rvwUI(){var el=$('rvw');if(!el||!SESS)return;if(RVW)return rvwDraw();rpc('ac_review_list',{token:SESS}).then(function(r){RVW=(r&&r.items)||[];rvwDraw()}).catch(function(){})}
+function rvwDraw(){var el=$('rvw');if(!el)return;if(!RVW||!RVW.length){el.innerHTML='';return}
+  el.innerHTML='<div class="card"><h3>📼 مراجعة المحاضرات <span class="r xs mut">ثبّت معلومتك قبل الاختبار</span></h3>'+RVW.map(function(x){return '<div class="row"><span><b>'+esc(x.n)+'</b> · '+esc(x.topic||'محاضرة')+' <span class="xs mut">'+esc(dAr(x.day,{day:'numeric',month:'short'}))+' · متاحة حتى '+esc(dAr(x.until,{day:'numeric',month:'short'}))+'</span></span><button class="btn" data-id="'+esc(x.id)+'" onclick="rvwOpen(this)">▶ شاهد</button></div>'}).join('')+
+  '<div id="rvp"></div><div class="xs mut" style="margin-top:6px">المراجعة متاحة 30 يوماً بعد اختبارك النهائي أو نهاية الدفعة · لا تؤثر على الحضور</div></div>'}
+function rvwOpen(b){b.disabled=true;rpc('ac_review_open',{token:SESS,session_id:b.dataset.id}).then(function(r){b.disabled=false;var p=$('rvp');if(!p)return;
+  if(!r||!r.ok){p.innerHTML='<div class="xs" style="color:var(--b)">'+({expired:'انتهت مدة المراجعة لهذه المحاضرة',live:'المحاضرة تُعرض الآن — ادخلها من بطاقة «الدخول للمحاضرة»',not_found:'غير متاحة'}[r&&r.reason]||'تعذّر الفتح')+'</div>';return}
+  p.innerHTML='<div style="margin-top:8px"><b class="sm">الجلسة '+esc(r.n)+(r.topic?' · '+esc(r.topic):'')+'</b><button class="btn" style="float:left;min-height:28px" onclick="clearInterval(LV.rw);$(&quot;rvp&quot;).innerHTML=&quot;&quot;">✕</button>'+lvFrame('rvf',r.video,r.wm)+'</div>';
+  clearInterval(LV.rw);LV.rw=setInterval(function(){if(!$('rvf'))return clearInterval(LV.rw);lvMoveWm()},60000);p.scrollIntoView({behavior:'smooth',block:'start'})}).catch(function(){b.disabled=false;alert('تعذّر الاتصال')})}
 var PDFS={},RD={cur:null,doc:null,pg:1};
 function ls_(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function stGo(){go('study');setTimeout(function(){var el=$('stl');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},350)}function lessonsUI(){var el=$('stl');if(!el)return;var ls=myLessons();if(!ls.length){el.innerHTML='';return}

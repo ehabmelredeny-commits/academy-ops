@@ -2803,6 +2803,7 @@ function sesEdit(btn){var id=btn.dataset.s,cid=btn.dataset.c,s=(SE.list||[]).fil
     '<div class="cx-acts" style="margin:4px 0">'+kinds.map(function(x){return '<label class="cx-th" style="cursor:pointer"><input type="radio" name="se_k" value="'+x+'"'+(x===k?' checked':'')+'> '+(x==='أونلاين'?'🎥 أونلاين':x)+'</label>'}).join('')+'</div>'+
     '<div class="fl-bar"><input id="se_o" placeholder="الموضوع" value="'+esc(s.topic||'')+'"></div>'+
     '<div class="fl-bar"><input id="se_u" dir="ltr" placeholder="رابط Meet للجلسة" value="'+esc(s.meet||'')+'"><button class="ib" title="ولّد رابط Meet لهذه الجلسة (حساب info@)" data-n="'+esc(s.n)+'" onclick="sesMeet(this)">⟳ ولّد</button></div>'+
+    '<div class="fl-bar"><input id="se_v" dir="ltr" style="border:2px solid #2aa3a3" placeholder="📼 رابط فيديو المحاضرة المسجّلة من Drive حساب info@ (اختياري)" title="ملف فيديو من Google Drive (مشاركة: أي شخص لديه الرابط · عارض). يُعرض في البوابة داخل وقت الجلسة فقط ثم للمراجعة 30 يوماً · الحضور ببقاء 80% من وقت الجلسة" value="'+esc(s.video||'')+'"></div>'+
     '<div class="cx-acts" style="margin-top:6px"><button class="btn" data-s="'+esc(id)+'" onclick="sesDo(this,\'save\')">💾 حفظ</button><button class="btn" style="background:#8a6a1a" data-s="'+esc(id)+'" onclick="sesDo(this,\'postpone\')" title="انقلها لليوم المختار أعلاه">⏸ تأجيل</button>'+
     (s.status==='ملغاة'?'<button class="btn" data-s="'+esc(id)+'" onclick="sesDo(this,\'restore\')">↩ استعادة</button>':'<button class="btn" style="background:#7a2a2a" data-s="'+esc(id)+'" onclick="sesDo(this,\'cancel\')">✕ إلغاء الجلسة</button>')+'</div>'+
     '<div class="mut" style="font-size:11.5px;margin-top:4px">يظهر التغيير فوراً في بوابة المتدرب والجدول والحضور (مصدر واحد: ac_sessions). التأجيل والإلغاء: مسودة تنبيه للمتدربين بانتظار موافقتك — لا إرسال تلقائي، و«لا تراسل» مستثنى.</div><div id="sesi" style="margin-top:8px"></div>';
@@ -2816,7 +2817,10 @@ function sesDo(b,act){var why='';if(act==='cancel'){if(!confirm('إلغاء ال
   b.disabled=true;var a={token:TOK,id:b.dataset.s,action:act,reason:why};
   if(act==='save'||act==='postpone'){a.day=$('se_d').value||null;a.t_from=$('se_f').value;a.t_to=$('se_t').value}
   if(act==='save'){a.kind=sesKind();a.topic=$('se_o').value.trim();a.meet_url=$('se_u').value.trim()}
-  rpc('app_v2_session_save',a).then(function(r){
+  // 📼 رابط الفيديو المسجّل (docs/supabase-v2-recorded-lectures.sql): يُحفظ أولاً عبر app_ac_session_video — الرابط غير الصالح يوقف الحفظ برسالة عربية
+  var cur=(SE.list||[]).filter(function(x){return String(x.id)===String(b.dataset.s)})[0]||{},vv=act==='save'&&$('se_v')?$('se_v').value.trim():null;
+  var vid=(vv!==null&&vv!==(cur.video||''))?rpc('app_ac_session_video',{token:TOK,session_id:b.dataset.s,url:vv}).then(function(v){if(!v||!v.ok)throw new Error((v&&v.error)||'تعذّر حفظ رابط الفيديو')}):Promise.resolve();
+  vid.then(function(){return rpc('app_v2_session_save',a)}).then(function(r){
     // دفعة الحجز المربوطة تأخذ أيامها من الجلسات غير الملغاة (CohortsCore.sessionsSet) — رابط الحجز والتقويم والتسجيل الآلي صحيحة
     var sync=r&&r.g_cohort_id&&(r.days||[]).length?gapi('action','cohortSessions',{cohort_id:r.g_cohort_id,sessions:r.days}):Promise.resolve(null);
     return sync.then(function(){return r})})
