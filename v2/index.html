@@ -2623,6 +2623,66 @@ function akDone(b,ok){var r=AK.d.rows[Number(b.dataset.i)];if(!r)return;b.disabl
 function akPasteForm(){$('akp').innerHTML='<div class="card"><b>➕ سؤال من منصة أخرى — الصقه وخذ الرد</b><div class="fl-bar" style="margin-top:6px"><input id="akpu" dir="ltr" placeholder="🔗 رابط المنشور أو التعليق *"></div><div class="fl-bar"><input id="akpq" placeholder="نص السؤال (اختياري)"><input id="akpn" placeholder="اسم السائل أو حسابه (اختياري)"><button class="btn" onclick="akPaste()">أضف ←</button><button class="ib" onclick="$(\'akp\').innerHTML=\'\'">✕</button></div><div class="mut" style="font-size:11.5px">يدخل القائمة برد مقترح. لا يُرسل شيء آلياً.</div></div>'}
 function akPaste(){var n=$('akpn').value.trim();b2Call('askPaste',{url:$('akpu').value.trim(),question:$('akpq').value.trim(),asker_name:/^@/.test(n)?'':n,asker_handle:/^@/.test(n)?n.slice(1):''},function(){$('akp').innerHTML='';askScreen();return '✓ أُضيف'},'l6m')}
 // ── ⬆ استيراد قائمة (مصادر أو مدربين): لصق/CSV ← معاينة ← أجزاء 3000 · أساس الموافقة إلزامي · المنطق في جوجل نفسه (sourcesImport/trainersImport) ──
+var IMP_GENDER=(function(){var TASHKEEL = /[ؐ-ًؚ-ٰٟۖ-ۭ]/g;
+  var TATWEEL = /ـ/g;
+  var ALEF = /[آأإٱ]/g;          // آ أ إ ٱ → ا
+  var TEH_MARBUTA = /ة/g;                        // ة → ه
+  var ALEF_MAQSURA = /ى/g;                       // ى → ي
+  var AR_DIGITS = /[٠-٩]/g;                 // ٠-٩
+  var FA_DIGITS = /[۰-۹]/g;                 // ۰-۹
+
+  /** حذف التشكيل، توحيد الألف والتاء المربوطة والألف المقصورة، حذف التطويل، توحيد الأرقام، أحرف صغيرة */
+  function normalizeAr(s) {
+    if (s === null || s === undefined) return '';
+    return String(s)
+      .replace(TASHKEEL, '')
+      .replace(TATWEEL, '')
+      .replace(ALEF, 'ا')
+      .replace(TEH_MARBUTA, 'ه')
+      .replace(ALEF_MAQSURA, 'ي')
+      .replace(AR_DIGITS, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(FA_DIGITS, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();}
+var Text={normalizeAr:normalizeAr};
+/**
+ * Gender.gs — تقدير الجنس من الاسم الأول (عربي) أو من عمود «الجنس» في الملف. غير مؤكد = فارغ (يُعدَّل يدوياً).
+ */
+var Gender = (function () {
+  var F = ['نوره', 'نورة', 'مريم', 'ساره', 'سارة', 'هند', 'ريم', 'لمى', 'منى', 'هيا', 'دانه', 'دانة', 'جود', 'رهف', 'شهد', 'امل', 'ندى', 'سلمى', 'عبير', 'غاده', 'لينا', 'روان', 'رنا',
+    'دعاء', 'الاء', 'ايمان', 'اسماء', 'هيفاء', 'وعد', 'غدير', 'بشرى', 'ليان', 'جنى', 'لجين', 'العنود', 'الجوهره', 'نوف', 'ملاك', 'حنان', 'وفاء', 'سمر', 'هدى', 'زينب', 'فاطمه',
+    'عائشه', 'خديجه', 'رغد', 'شوق', 'ريما', 'دلال', 'مها', 'نجلاء', 'اريج', 'بدور', 'تهاني', 'حصه', 'ساجده', 'شيماء', 'عفاف', 'لولوه', 'مشاعل', 'نهى', 'ياسمين', 'رزان', 'لطيفه'];
+  var M_END_TA = ['حمزه', 'طلحه', 'اسامه', 'عبيده', 'معاويه', 'عكرمه', 'قتاده', 'حذيفه', 'عطيه', 'جبله', 'خليفه'];
+  var M = ['محمد', 'احمد', 'عبدالله', 'خالد', 'فهد', 'سعد', 'سعود', 'فيصل', 'سلطان', 'تركي', 'ناصر', 'عمر', 'علي', 'يوسف', 'ابراهيم', 'سلمان', 'ماجد', 'بندر', 'نايف', 'مشعل',
+    'راشد', 'سامي', 'طارق', 'وليد', 'ياسر', 'زياد', 'حسن', 'حسين', 'مازن', 'منصور', 'عادل', 'هاني', 'بدر', 'نواف', 'مشاري', 'عبدالرحمن', 'عبدالعزيز', 'صالح', 'سالم', 'حمد', 'مساعد', 'متعب', 'رياض', 'ثامر'];
+  var EXTRA_M = ["ريان","جواد","عمار","المثنى","مثنى","يحيى","يحي","وائل","مهدي","عايض","بخيت","سعيد","هشام","انس","أنس","بسام","رائد","رامي","ثامر","حامد","حمود","حماد","جابر","جاسم","جمال","حاتم","حازم","حسام","خليل","داود","رياض","زكريا","زيد","سامر","سعدون","سليمان","سلامه","شادي","شاهر","صقر","ضيف","طلال","ظافر","عاصم","عامر","عايد","عباس","عثمان","عدنان","عزام","عصام","علاء","عماد","عمرو","عوض","عيسى","غازي","غانم","فارس","فالح","فراس","فواز","قاسم","كريم","لؤي","مالك","مبارك","متعب","مجدي","محسن","محمود","مراد","مرزوق","مساعد","مصطفى","مطلق","معاذ","معتز","مقبل","مهند","موسى","مؤيد","نادر","نبيل","نزار","نصار","نهار","هادي","هزاع","هيثم","وسام","ياسين","يزيد","يعقوب","يونس","باسل","بشير","تامر","توفيق","جلال","حمزة","خالد","دخيل","ذيب","راكان","ركان","رشيد","زامل","سامح","سيف","شاكر","شريف","صلاح","ضاري","عبيد","عقيل","غالب","فلاح","فيصل","قصي","لافي","ماهر","مشهور","معن","ممدوح","منير","نافع","نوح","هلال","وجدي","وضاح","يامن","ادريس","اسماعيل","اسحاق","الياس","امين","ايمن","ايهاب","اياد","بكر","تميم","ثابت","جراح","حبيب","حمدان","حميد","خضر","دحام","راجح","ربيع","سحمي","شبيب","صابر","صادق","ضرغام","عارف","عبود","عتيق","عناد","عواد","فهيد","فيحان","قبلان","لطفي","مانع","مشعان","مطر","مفلح","منيف","نجم","هذال","هليل","وديع","يوسف","زاهر","زياد","عبدالاله","مشعل","مشاري","نواف","بدر","ثنيان","دهام","سلطان","عيد","فايز","فايد","فهد","مسفر","مفرح","ناجي","هايل","غسان","الفارس","معد","رضا","مجد","عزوز","سعيدان","مشبب","غرم","طايع","سحيم","ضحوي","مغبش","دوخي","عواض","هبيران","معيلي","جاسي"];
+  var EXTRA_F = ["لمى","لما","جواهر","الجوهرة","عهود","افنان","اثير","اروى","اسيل","بيان","تالا","جمانه","حلا","دارين","ديما","رنا","رهام","رشا","ريناد","زهراء","سديم","سلوى","سما","سميرة","شروق","صفاء","ضحى","عبير","عزيزة","غلا","فجر","فرح","لبنى","ليلى","مرام","منار","ميار","نجود","نسرين","نهال","هالة","هبة","وجدان","يارا","رؤى","ريوف","غيداء","لانا","ميس","نادين","هتون","وئام","آمنة","ابتسام","اسراء","الهام","انوار","بسمة","بلقيس","تغريد","جميلة","حياة","خلود","رحاب","رقية","سعاد","سهام","شذى","صبا","عائشة","علياء","غادة","فدوى","كوثر","لطيفة","مروه","منيرة","نسيم","نعيمة","هيام","وداد","يسرى","ريهام","بشاير","تسنيم","دينا","ساميه","سهى","شيخه","عنود","مشاعل","نوال","هنادي","لين","مي","خزما","هياء","اسرار","امجاد","في","اكابر","اطياف","ود","مضاوي","جوزاء","شموخ","شذا","عذاري","عهد","ابتهال","لمياء","ربى","ابرار","اشواق","دانا","داليا","اخلاص","اريام","ذهب","المها","يسرا","اماني","صباح","نجلا","غرام","وجد","جيهان","رحمة","الاء","الهنوف","هنوف","البندري","بندري","الجازي","جازي","موضي","نوير","عبطا","منيره","هيلة","حصة","لولوة","ساره","فاطمة","رتاج","تولين","ميرال","جوري","لوجين","سدره","ريتاج","ترف","رنيم","مزنة","مزون","وعود","ريف","وتين","تهاني","افراح","امنيه","بدريه"];
+  // كل القوائم بعد التطبيع (كانت «لمى» لا تُطابق لأن التطبيع يحوّل ى ← ي)
+  // تُبنى عند أول استعمال: Text قد لا يكون محمّلاً بعد وقت تحميل الملف (ترتيب ملفات GAS) — كان يُسقط النظام كله
+  var MS = null, FS = null;
+  function sets_() { if (MS) return; MS = {}; FS = {}; M.concat(M_END_TA, EXTRA_M).forEach(function (x) { MS[Text.normalizeAr(x)] = 1; }); F.concat(EXTRA_F).forEach(function (x) { FS[Text.normalizeAr(x)] = 1; }); }
+  function n_(s) { return Text.normalizeAr(String(s || '')).replace(/^(ال)?(د|م|ا|أ)\.\s*/, '').trim(); }
+  function fromValue(v) {
+    v = String(v || '').trim().toLowerCase();
+    if (/^(ذكر|male|m|رجل)$/.test(v)) return 'ذكر';
+    if (/^(انثى|أنثى|female|f|امرأة|امراه)$/.test(v)) return 'أنثى';
+    return '';
+  }
+  function guess(name) {
+    var w = n_(name).split(/\s+/), first = w[0] || '';
+    if (!first) return '';
+    sets_(); var nf = Text.normalizeAr(first);
+    if (first === 'عبد' || /^عبد/.test(first) || MS[nf]) return 'ذكر';
+    if (FS[nf]) return 'أنثى';
+    if (w.indexOf('بنت') > -1) return 'أنثى'; if (w[1] === 'بن') return 'ذكر';
+    if (/(ه|ة)$/.test(first) && first.length > 2) return 'أنثى';
+    return '';
+  }
+  return { guess: guess, fromValue: fromValue };
+})();
+
+return Gender})();
 var IM={kind:'',rows:[],cols:[],map:{}};
 var IM_F={sources:[['name','الاسم'],['phone','الجوال'],['email','البريد'],['city','المدينة'],['gender','الجنس'],['notes','ملاحظات']],trainers:[['name','الاسم'],['phone','الجوال'],['entity_name','الجهة'],['city','المدينة'],['specialty','التخصص'],['gender','الجنس'],['handle','الحساب']]};
 function impOpen(kind){IM={kind:kind,rows:[],cols:[],map:{}};var host=kind==='trainers'?$('tre'):$('scx');if(!host)return;
@@ -2655,11 +2715,14 @@ function impMap(){
   IM.map={};IM_F[IM.kind].forEach(function(f){var i=IM.cols.findIndex(function(c){return guess[f[0]]&&guess[f[0]].test(c)});if(i>-1)IM.map[f[0]]=i});impPreview();impSheetBar()}
 function impPreview(){$('imp').innerHTML='<div class="mut" style="font-size:12px;margin:4px 0">'+IM.rows.length+' صفاً · اختر لكل حقل عموده:</div><div class="fl-bar">'+IM_F[IM.kind].map(function(f){return '<label style="font-size:12px">'+f[1]+' <select data-f="'+f[0]+'" onchange="IM.map[this.dataset.f]=this.value===\'\'?undefined:Number(this.value)" style="width:auto"><option value="">—</option>'+IM.cols.map(function(c,i){return '<option value="'+i+'"'+(IM.map[f[0]]===i?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></label>'}).join('')+'</div><div class="cx-acts"><button class="btn" onclick="impGo()">استورد ←</button><span id="imr" class="mut" style="font-size:12px"></span></div>'}
 function impGo(){var src=$('ims').value.trim(),basis=$('imb').value.trim();if(!src||!basis)return b2Msg('imr','اكتب اسم المصدر وأساس الموافقة',1);if(IM.map.name==null&&IM.map.phone==null)return b2Msg('imr','اختر عمود الاسم أو الجوال',1);
-  var rows=IM.rows.map(function(r){var o={raw:{}};Object.keys(IM.map).forEach(function(k){if(IM.map[k]!=null)o[k]=String(r[IM.map[k]]||'').trim()});IM.cols.forEach(function(c,i){if(r[i])o.raw[c]=String(r[i]).slice(0,500)});if(IM.kind==='trainers')delete o.raw;return o});
-  var PART=3000,parts=Math.ceil(rows.length/PART),tot={imported:0,duplicates:0,in_trainers:0,suppressed:0},batch='',i=0,fn=IM.kind==='trainers'?'trainersImport':'sourcesImport';
-  var next=function(){if(i>=parts){b2Msg('imr','✓ استُورد '+tot.imported+' · مكرر تُخطّي '+tot.duplicates+(tot.suppressed?' · 🚫 لا تراسل '+tot.suppressed:'')+(tot.in_trainers?' · موجود أيضاً في المدربين '+tot.in_trainers:''));if(IM.kind==='trainers'){TR.flags=null;setTimeout(b2bScreen,1200)}else setTimeout(scLoad,800);return}
+  var rows=IM.rows.map(function(r){var o={raw:{}};Object.keys(IM.map).forEach(function(k){if(IM.map[k]!=null)o[k]=String(r[IM.map[k]]||'').trim()});IM.cols.forEach(function(c,i){if(r[i])o.raw[c]=String(r[i]).slice(0,500)});if(IM.kind==='trainers')delete o.raw;else{var gk=Object.keys(o.raw).filter(function(k){return /جنس|gender|sex/i.test(k)})[0];o.gender=IMP_GENDER.fromValue(o.gender||(gk?o.raw[gk]:''))||IMP_GENDER.guess(o.name)}return o});
+  if(IM.busy)return;IM.busy=1;var S=IM.kind==='sources';
+  // المصادر: حفظ مباشر في القاعدة (app_sources_import) بأجزاء 1000 · إعادة الرفع آمنة لأن ما حُفظ يُعدّ مكرراً
+  var PART=S?1000:3000,parts=Math.ceil(rows.length/PART),tot={imported:0,duplicates:0,in_trainers:0,suppressed:0},batch='',i=0,fn=IM.kind==='trainers'?'trainersImport':'sourcesImport';
+  var next=function(){if(i>=parts){IM.busy=0;b2Msg('imr','✓ استُورد '+tot.imported+' · مكرر تُخطّي '+tot.duplicates+(tot.suppressed?' · 🚫 لا تراسل '+tot.suppressed:'')+(tot.in_trainers?' · موجود أيضاً في المدربين '+tot.in_trainers:''));if(IM.kind==='trainers'){TR.flags=null;setTimeout(b2bScreen,1200)}else setTimeout(scLoad,800);return}
     b2Msg('imr','جارٍ الجزء '+(i+1)+' من '+parts+'…');var a={rows:rows.slice(i*PART,(i+1)*PART),source_name:src,basis:basis};if(IM.kind==='sources'){a.consent_status=$('imcs').value||'غير معروف';if(batch)a.batch_id=batch}else a.list_name=src;
-    gapi('action',fn,a).then(function(x){if(!x||x.ok===false)throw new Error((x&&x.error)||'خطأ');var d=x.data||{};Object.keys(tot).forEach(function(k){tot[k]+=Number(d[k])||0});batch=d.batch_id||batch;i++;next()}).catch(function(e){b2Msg('imr','تعذّر الجزء '+(i+1)+': '+String(e&&e.message||e),1)})};next()}
+    var send=function(){return S?rpc('app_sources_import',{token:TOK,p_rows:a.rows,p_source:a.source_name,p_basis:a.basis,p_consent:a.consent_status,p_batch:a.batch_id||''}):gapi('action',fn,a)};
+    send().catch(function(e){if(!S)throw e;return new Promise(function(z){setTimeout(z,1500)}).then(send)}).then(function(x){if(!x||x.ok!==true)throw new Error((x&&(x.error||x.message))||'لم يؤكد الخادم الحفظ');var d=x.data||{};Object.keys(tot).forEach(function(k){tot[k]+=Number(d[k])||0});batch=d.batch_id||batch;i++;next()}).catch(function(e){IM.busy=0;b2Msg('imr','✗ توقف الحفظ عند الجزء '+(i+1)+' من '+parts+' · حُفظ قبله '+tot.imported+' · السبب: '+String(e&&e.message||e),1)})};next()}
 // ── 🔍 اسكان (اعتماد المالك 2026-11-10، docs/mockups/v2-scan.html + v2-scan-mobile.html): جمهور المنافسين من CompEngage نفسه، مجمّعاً بالحساب ──
 //   الإرسال والمتابعة بيد المالك (لا أتمتة لإنستغرام) · الحدود اليومية من الإعدادات · «لا تراسل» ومؤيدو المنافسين بلا زر رسالة
 function snGroups(){return [['h1','👤 الحساب',3],['h2','❓ السؤال',4],['h3','✉ التواصل',3],['h4','➕ المتابعة',3]]}
