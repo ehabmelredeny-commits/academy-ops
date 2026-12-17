@@ -1444,7 +1444,7 @@ function sysSched(a){var k=a.dataset.k,cur=a.dataset.s||'',hm=(cur.match(/(\d{1,
   if(c==='1'||c===''){var t=prompt('الساعة (24 ساعة، مثل 07:30):',hm);if(t===null)return;if(!/^\d{1,2}:\d{2}$/.test(t.trim()))return alert('اكتب الساعة هكذا: 07:30');sc='daily '+t.trim()}
   else if(c==='2'){var h=prompt('كل كم ساعة؟ (1 إلى 24)','6');if(h===null)return;h=parseInt(h,10);if(!(h>=1&&h<=24))return alert('رقم من 1 إلى 24');sc=h+'h'}
   else if(c==='3'){var t3=prompt('ساعة الفحص (مثل 07:00):',hm);if(t3===null)return;if(!/^\d{1,2}:\d{2}$/.test(t3.trim()))return alert('اكتب الساعة هكذا: 07:00');sc='setting:comp_scan_every_days@'+t3.trim()}
-  else if(c==='4')sc='manual';else return alert('اختر 1 أو 2 أو 3 أو 4');
+  else if(c==='4'){var CRIT={register_drain:'استقبال التسجيلات من النموذج والمتجر',hook_inbox:'استقبال رسائل العملاء'};if(CRIT[k]&&!confirm('⚠️ تحذير: «'+k+'» هو '+CRIT[k]+'.\n«يدوي فقط» يوقفه تماماً — فلا تصل التسجيلات/الرسائل الجديدة حتى تعيده إلى جدول.\n\nمتأكد من الإيقاف؟'))return;sc='manual'}else return alert('اختر 1 أو 2 أو 3 أو 4');
   gapi('action','setSchedule',{module_key:k,schedule:sc}).then(function(r){var o=$('sm_'+k);if(o)o.textContent=r.ok?'✓ الجدول الآن: '+sc:'✗ '+(r.error||'تعذّر');if(r.ok){a.dataset.s=sc;if(a.nextSibling)a.nextSibling.textContent=sc}}).catch(function(){alert('تعذّر الاتصال')})}
 function sysToggle(c){var k=c.dataset.k,on=c.checked;
   if(on&&c.dataset.c==='1'&&!confirm('هذه الوحدة تعمل الآن في Supabase. تفعيلها في جوجل يشغّلها مرتين. متأكد؟')){c.checked=false;return}
