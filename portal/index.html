@@ -525,6 +525,8 @@ try{SESS=PV||localStorage.getItem('ac_sess')||''}catch(e){SESS=PV}
 if(PV){try{history.replaceState(null,'',location.pathname)}catch(e){}}
 (function(){var h=location.hash,m=/[#&]t=([a-f0-9]{24,})/.exec(h),s=/[#&]scan=([0-9a-f-]{36}).([0-9a-f]{10})/.exec(h);
   if(m)window.__LINK=m[1];if(s)SCAN={sid:s[1],code:s[2]};if(m||s)history.replaceState(null,'',location.pathname);})();
+/* 🎁 رابط هدية عضو البطاقة (2026-12-20): #k=… يُمسح من شريط العنوان فوراً */
+(function(){var g=/[#&]k=([0-9a-f]{40,})/.exec(location.hash);if(g){window.__GK=g[1];history.replaceState(null,'',location.pathname)}})();
 function device(){var u=navigator.userAgent;return /iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'آيباد':/iPhone/.test(u)?'آيفون':/Android/.test(u)?'أندرويد':/Windows/.test(u)?'كمبيوتر ويندوز':/Mac/.test(u)?'ماك':'جهاز'}
 function saveSess(t){SESS=t;if(PV)return;try{localStorage.setItem('ac_sess',t);localStorage.removeItem('ac_tok')}catch(e){}}
 function hdr(title,sub){$('bt').innerHTML=logoHtml(B)+'<div><b>'+esc(B.name||'الأكاديمية')+'</b><small>بوابة المتدرب</small></div>';$('hi').innerHTML=esc(title)+(sub?'<small>'+esc(sub)+'</small>':'');$('nav').innerHTML=''}
@@ -595,7 +597,61 @@ function doScan(){var s=SCAN;SCAN=null;rpc('ac_qr_scan',{token:SESS,session_id:s
   var why={code:'انتهت صلاحية الرمز — امسحه من جديد (يتغيّر كل 30 ثانية)',day:'هذا الرمز ليس لجلسة اليوم',time:'خارج وقت الجلسة',not_enrolled:'لست مسجّلاً في هذه الدفعة',auth:'سجّل الدخول أولاً'};
   var box='<div class="card" style="text-align:center;max-width:420px;margin:0 auto 11px">'+(r&&r.ok?'<div style="font-size:42px">✅</div><h3 style="justify-content:center">تم تسجيل حضورك</h3><div class="sm mut">جلسة '+r.n+' · '+new Date().toLocaleTimeString('ar-SA-u-nu-latn',{hour:'2-digit',minute:'2-digit'})+'</div><div class="share" style="margin-top:8px"><span class="chip '+(r.st==='L'?'cw':'cg')+'">'+(r.st==='L'?'متأخر (يُحسب حضوراً)':'حاضر')+'</span>'+(r.pct!=null?'<span class="chip">حضورك الآن '+Number(r.pct)+'%</span>':'')+'</div>':'<div style="font-size:42px">⚠️</div><h3 style="justify-content:center">لم يُسجَّل الحضور</h3><div class="sm mut">'+esc(why[r&&r.reason]||'حاول مرة أخرى')+'</div>')+'</div>';
   $('main').insertAdjacentHTML('afterbegin',box);if(r&&r.ok)setTimeout(function(){boot(true)},2500)})}
+
+/* 🎁 وضع عضو البطاقة */
+var GM=null;
+function gWa(t){return 'https://wa.me/'+((GM&&GM.wa)||'966536818008')+'?text='+encodeURIComponent(t||'معك عضو بطاقة السعد — عندي سؤال عن برنامج المدرب الشخصي')}
+function gStore(){return (GM&&GM.store)||'https://store.alsaad-academy.com/'}
+function gBtns(main){return '<a class="btn" style="display:block;text-align:center;width:100%;margin-top:10px;padding:13px;background:#D4A853;color:#0B2D4B;font-weight:800;text-decoration:none" href="'+esc(gStore())+'" target="_blank" rel="noopener">'+ico('salla')+' '+esc(main||'سجّل الآن')+'</a>'+
+  '<a class="btn" style="display:block;text-align:center;width:100%;margin-top:8px;padding:13px;background:#25d366;color:#fff;font-weight:800;text-decoration:none" href="'+esc(gWa())+'" target="_blank" rel="noopener">'+ico('wa')+' عندي سؤال — واتساب</a>'}
+function gHdr(sub){$('bt').innerHTML=logoHtml(B)+'<div><b>'+esc(B.name||'الأكاديمية')+'</b><small>بوابة المتدرب</small></div>';$('nav').innerHTML='';$('nav').style.display='none';
+  $('hi').innerHTML='📘 '+esc((GM&&GM.program)||'المدرب الشخصي – المستوى الثالث')+' <span style="display:inline-block;font-size:12px;padding:2px 10px;border-radius:12px;background:#D4A853;color:#0B2D4B;vertical-align:middle">عضو البطاقة</span>'+(sub?'<small>'+esc(sub)+'</small>':'')}
+function gMsg(icon,title,body,store){gHdr('');$('main').innerHTML='<div class="card" style="text-align:center"><div style="font-size:46px">'+icon+'</div><b style="font-size:20px">'+esc(title)+'</b><p style="line-height:1.9">'+body+'</p>'+gBtns()+'</div>'}
+function gBoot(){var k=window.__GK||'';window.__GK='';
+  var p=k?rpc('ac_member_link_login',{k:k}).then(function(r){if(r&&r.ok){ls_('ac_msess',r.token);return r.token}var old=ls_('ac_msess');if(old)return old;throw (r||{})}):Promise.resolve(ls_('ac_msess'));
+  p.then(function(t){SESS=t;return rpc('ac_member_study',{token:t}).then(function(d){if(!d||!d.auth){try{localStorage.removeItem('ac_msess')}catch(e){}return gMsg('🔗','الرابط لم يعد صالحاً','أرسلنا لك رابطاً أحدث أو انتهى هذا الرابط. اطلب رابطاً جديداً عبر واتساب.')}GM=d;gRender()})})
+   .catch(function(r){if(r&&r.expired)return gMsg('⏳','انتهت مدة الهدية','لإكمال البرنامج سجّل الآن، والتقسيط متاح عبر تابي وتمارا.');
+     gMsg('🔗',r&&r.used?'هذا الرابط فُتح من قبل':'الرابط غير صالح',r&&r.used?'الرابط الشخصي يُفتح مرة واحدة على جهاز واحد. اطلب رابطاً جديداً عبر واتساب.':'تأكد من نسخ الرابط كاملاً، أو اطلب رابطاً جديداً عبر واتساب.')})}
+function gRender(){var d=GM,l=d.lesson;
+  if(d.expired){gHdr('');$('main').innerHTML='<div class="card" style="text-align:center"><div style="font-size:46px">⏳</div><b style="font-size:20px">انتهت مدة الهدية</b><p style="line-height:1.9">لإكمال برنامج<br><b>«'+esc(d.program)+'»</b><br>سجّل الآن، والتقسيط متاح عبر تابي وتمارا.</p>'+(d.best!=null?'<div class="xs mut">نتيجتك في الفصل الأول محفوظة: '+Number(d.best)+'%</div>':'')+gBtns()+'</div>';return}
+  gHdr('هدية عضويتك · متبقٍ '+d.days_left+(d.days_left>2&&d.days_left<11?' أيام':' يوم'));
+  var rd=ls_('rd_'+l.id),pg=Number(ls_('rdp_'+l.id))||0,pc=l.pages?Math.round(Math.min(pg,l.pages)*100/l.pages):0;
+  var lock=function(t,i){return '<div class="card" style="display:flex;align-items:center;gap:10px;cursor:pointer;opacity:.75" data-tip="للمسجلين في البرنامج" onclick="gLock()"><span style="font-size:22px">🔒</span><div style="flex:1"><b>'+esc(t)+'</b><div class="xs mut">للمسجلين في البرنامج</div></div></div>'};
+  $('main').innerHTML='<div class="card" style="border:1px solid #D4A853"><b>🎁 هدية عضويتك: الفصل الأول وأسئلته مفتوحة لك — متبقٍ '+d.days_left+(d.days_left>2&&d.days_left<11?' أيام':' يوم')+'</b>'+
+      '<div class="xs" style="line-height:1.9;margin-top:6px;color:#D4A853">عيّنة تعريفية لا تُحتسب ضمن ساعات البرنامج ولا تمنح شهادة. نحفظ تقدّمك ونتيجتك في ملفك لنتواصل معك بخصوص البرنامج. لإيقاف التواصل رد: توقف</div></div>'+
+    (d.done?'<div class="card" style="text-align:center"><b>🎉 أنهيت الفصل الأول — نتيجتك '+Number(d.best)+'%</b><div class="xs mut">أكمل رحلتك في البرنامج'+(d.start?' · يبدأ '+esc(d.start):'')+'</div></div>':'')+
+    '<div class="card" style="border:1.5px solid #25D366"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:26px">📖</span><div style="flex:1"><b>'+esc(l.title)+'</b><div class="xs mut">'+(l.pages?l.pages+' صفحة · ':'')+'اختبار '+l.questions+' أسئلة'+(d.best!=null?' · أفضل نتيجة '+Number(d.best)+'%':'')+'</div>'+
+      '<div style="height:6px;background:rgba(127,127,127,.25);border-radius:6px;overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:'+(rd?100:pc)+'%;background:#25D366"></i></div></div></div>'+
+      '<button class="btn" style="width:100%;margin-top:10px" onclick="gRead()">'+(pg?'📖 تابع القراءة من حيث توقفت':'📖 ابدأ قراءة الفصل')+'</button>'+
+      (l.questions?'<button class="btn" style="width:100%;margin-top:6px" onclick="quiz(GM.lesson.id)">'+(d.done?'🔁 أعد الاختبار':'✍️ اختبار الفصل')+'</button>':'')+'</div><div id="qz"></div>'+
+    (d.locked||[]).map(lock).join('')+lock('الاختبار النهائي')+
+    '<div class="card" style="text-align:center"><b>البرنامج أونلاين + حضوري'+(d.start?' · يبدأ '+esc(d.start):'')+'</b><div class="xs mut">التقسيط متاح عبر تابي وتمارا</div>'+gBtns()+'</div>'+footHtml(B)}
+function gLock(){var el=$('qz');el.innerHTML='<div class="card" style="text-align:center;border:1px solid #D4A853"><div style="font-size:36px">🔒</div><b>هذا الجزء للمسجلين في البرنامج</b><p class="xs mut" style="line-height:1.9">هديتك تفتح الفصل الأول وأسئلته فقط. سجّل لتكمل البرنامج كاملاً.</p>'+gBtns()+'</div>';el.scrollIntoView({behavior:'smooth'})}
+function gLesson(){var l=GM.lesson;return {id:l.id,title:l.title,pages:l.pages,has_file:l.has_file,questions:l.questions,gate:'quiz'}}
+function gRead(){var x=gLesson();RD={cur:x,doc:{numPages:x.pages,img:1},pg:Number(ls_('rdp_'+x.id))||1};if(RD.pg>x.pages)RD.pg=1;rdOpen(x);rdDraw()}
+function gQuiz(id){rdClose();var x=gLesson(),el=$('qz');if(!el)return;
+  if(!ls_('rd_'+x.id)){el.innerHTML='<div class="card" style="border:1px solid #D4A853"><b>قبل الاختبار</b><p style="line-height:1.9">لم تُكمل قراءة الفصل بعد.<br>أقرّ أنني اطّلعت على «'+esc(x.title)+'» كاملاً وأوافق على دخول الاختبار.</p>'+
+    '<button class="btn" style="width:100%" onclick="ls_(\'rd_\'+GM.lesson.id,\'1\');quiz(GM.lesson.id)">✍️ أقرّ وأبدأ</button><button class="btn" style="width:100%;margin-top:6px" onclick="gRead()">📖 أكمل القراءة أولاً</button></div>';el.scrollIntoView({behavior:'smooth'});return}
+  el.innerHTML='<div class="card">'+spinHtml()+'</div>';el.scrollIntoView({behavior:'smooth'});
+  rpc('ac_member_quiz_get',{token:SESS}).then(function(qs){QZ={id:x.id,qs:qs,i:0,a:{}};qzDraw()}).catch(function(){gRefresh()})}
+function gSubmit(){var miss=QZ.qs.filter(function(q){return QZ.a[q.id]===undefined}).length;if(miss&&!confirm('بقي '+miss+' سؤال بلا إجابة — تسليم؟'))return;$('qsub').disabled=true;
+  rpc('ac_member_quiz_submit',{token:SESS,answers:QZ.a}).then(function(r){var wrong=r.items.map(function(x,i){return {x:x,q:QZ.qs[i]}}).filter(function(o){return !o.x.ok});
+    var rev=wrong.map(function(o){var mine=QZ.a[o.x.id],n=(o.x.notes||{})[mine];return '<div style="margin:8px 0;padding:8px;border-radius:10px;border:1px solid #c0504d"><div>'+bi(o.q.q_en?{en:o.q.q_en,ar:o.q.q}:o.q.q)+'</div>'+
+      '<div class="xs" style="margin-top:4px">❌ اخترت: '+(mine===undefined?'—':'ABCD'[mine])+' · ✅ الصحيح: <b>'+'ABCD'[o.x.correct]+'</b> — '+bi(o.q.choices[o.x.correct])+'</div>'+(n?'<div class="xs" style="margin-top:4px"><b>لماذا اختيارك خاطئ:</b> '+bi(n)+'</div>':'')+(o.x.why||o.x.why_en?'<div class="xs" style="margin-top:4px"><b>التعليل:</b> '+bi(o.x.why_en?{en:o.x.why_en,ar:o.x.why}:o.x.why)+'</div>':'')+'</div>'}).join('');
+    var nm=GM.name?' يا كابتن '+esc(GM.name):'';
+    $('qz').innerHTML=(r.pass?'<div class="card" style="text-align:center"><div style="font-size:46px">🎉</div><b style="font-size:20px">أحسنت'+nm+'!</b><div>أنهيت الفصل الأول ونتيجتك</div><b style="font-size:34px;color:#25D366">'+r.score+'%</b>'+
+        '<p style="line-height:1.9">أكمل رحلتك في برنامج<br><b>«'+esc(GM.program)+'»</b><br>أونلاين + حضوري'+(GM.start?' · يبدأ '+esc(GM.start):'')+'<br>التقسيط متاح عبر تابي وتمارا</p>'+gBtns('سجّل الآن وأكمل الفصول')+
+        '<button class="btn" style="width:100%;margin-top:8px" onclick="gRefresh()">↩ راجع الفصل الأول</button></div>':
+      '<div class="card" style="text-align:center"><div style="font-size:40px">📖</div><b style="font-size:28px">'+r.score+'%</b><div>'+r.right+' من '+r.total+' · تحتاج '+(GM.pass_min||70)+'%</div></div>')+
+      (rev?'<div class="card"><b>راجع إجاباتك الخاطئة</b>'+rev+'</div>':'')+
+      (r.pass?'':'<div class="card"><div class="xs mut">راجع الفصل وأعد المحاولة — الإعادة مفتوحة طوال مدة الهدية</div><button class="btn" style="width:100%;margin-top:6px" onclick="quiz(GM.lesson.id)">🔁 أعد الاختبار</button><button class="btn" style="width:100%;margin-top:6px" onclick="gRead()">📖 راجع الفصل</button></div>');
+    rpc('ac_member_study',{token:SESS}).then(function(d){if(d&&d.auth)GM=d}).catch(function(){})}).catch(function(e){$('qsub').disabled=false;alert(/انتهت/.test(e.message)?e.message:'تعذّر التسليم — أعد المحاولة');gRefresh()})}
+function gRefresh(){rpc('ac_member_study',{token:SESS}).then(function(d){if(!d||!d.auth)return gBoot();GM=d;gRender();scrollTo(0,0)})}
+/* في وضع العضو: القارئ والأسئلة تعمل على درس الهدية فقط */
+function gMode(){lessonById=function(){return gLesson()};quiz=gQuiz;qzSubmit=gSubmit;reStudy=function(cb){gRefresh();if(cb)cb()};gBoot()}
+
 function boot(quiet){
+  if(window.__GK||(!SESS&&!PV&&ls_('ac_msess')))return gMode(); // 🎁 عضو البطاقة: وضع منفصل لا يمسّ جلسة المتدرب
   if(window.__LINK){window.__LINK='';if(!SESS)return loginScreen()} // الرابط لا يُدخل مباشرة: الدخول دائماً بالجوال + رمز
   if(!SESS)return loginScreen();
   rpc('ac_me',{token:SESS}).then(function(d){
