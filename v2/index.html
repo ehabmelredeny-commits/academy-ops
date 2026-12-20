@@ -204,6 +204,18 @@ body{padding-bottom:70px}
 .wad .wadup input{display:none}.wad .wadinfo{font-size:12.5px;margin-top:6px;line-height:1.6}
 .wad .wadsave{width:100%;margin-top:14px;background:#D4A853;color:#14233c;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:bold;font-size:15px;cursor:pointer}
 .wad .wadsave:disabled{opacity:.5;cursor:wait}
+.mcd-bg{position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}
+.mcd{background:var(--card,#14233c);border:2px solid #D4A853;border-radius:16px;max-width:460px;width:100%;padding:14px;margin-top:4vh}
+.mcd h3{margin:0 0 4px;font-size:16px}.mcd .mut{font-size:12px}
+.mcd label{display:block;font-size:13px;font-weight:bold;margin:10px 0 4px}
+.mcd input[type=text],.mcd input[type=email],.mcd select{width:100%;box-sizing:border-box;border-radius:10px;padding:9px 11px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+.mcd input[type=text]{border:2px solid #2b7bd6}.mcd input[type=email]{border:2px solid #1f9d55}.mcd select{border:2px solid #7b4fd6}
+.mcd .mcdchk{display:flex;gap:8px;align-items:center;border:2px solid #d64f4f;border-radius:10px;padding:9px 11px;font-size:13.5px;cursor:pointer;margin-top:10px}
+.mcd .mcdnote{background:rgba(212,168,83,.15);border-radius:10px;padding:8px;font-size:12px;margin-top:10px;line-height:1.6}
+.mcd .mcdres{border:1px solid #1f9d55;background:rgba(31,157,85,.12);border-radius:12px;padding:10px;margin-top:10px;font-size:13px}
+.mcd .mcdrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mcd canvas{width:100%;border-radius:10px;margin-top:8px}
+
 .wq-bar{margin:6px 0;flex-wrap:wrap}.wq-g{background:#1e6b40!important;color:#fff!important}.wq-g:disabled{opacity:.45}
 .wq-bg{position:fixed;inset:0;background:#000b;z-index:70;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:14px}
 .wq{background:var(--card,#171b21);color:var(--ink);border:1px solid var(--line);border-radius:18px;max-width:430px;width:100%;padding:16px;margin-top:4vh}
@@ -712,7 +724,7 @@ function pOpen(id){PSEL=id;if(window.innerWidth<=760&&!$('pg').classList.contain
       '<div class="mini"><div>المدفوع<b>'+Number(r.paid_total||0).toLocaleString('en')+' ر.س</b></div><div>الدفعة<b>'+esc(a0.cohort||'—')+'</b></div><div>الحضور<b>'+(a0.att!=null?a0.att+'%':'—')+'</b></div><div>ترشيحاته<b>'+(r.referrals||[]).length+' · رصيد '+Number(r.credit||0).toLocaleString('en')+'</b></div></div>'+
       (ac.length?'<div class="mut">الأكاديمي</div>'+ac.map(function(x){return '<div class="row"><span>'+esc(x.cohort)+' <span class="mut">· '+esc(x.status||'')+' · '+esc(x.pay_status||'')+'</span></span>'+(x.cert?'<span class="chip cg">🏅 '+esc(x.cert)+'</span>':'')+'</div>'}).join(''):'')+
       '<div class="mut" style="margin-top:8px">آخر النشاط</div>'+(act.length?act.map(function(x){return '<div class="row"><span style="font-size:12.5px">'+esc(x.s)+'</span><span class="mut">'+when(x.t)+'</span></div>'}).join(''):'<div class="mut">لا نشاط مسجّل بعد</div>')+
-      '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">'+(p.st!=='optout'&&String(p.phone||'').replace(/[^0-9]/g,'').length>=9?'<button class="btn s" style="background:#D4A853;color:#14233c" data-n="'+esc(String(p.phone||'').replace(/[^0-9]/g,'').slice(-9))+'" onclick="hbrReply(this.dataset.n)" title="افتح المحادثة واكتب ردك">💬 رد</button> ':'')+'<button class="btn s" onclick="pEdit()" title="تعديل الاسم والجوال والبريد والمدينة">✎ تعديل</button>'+(p.st!=='optout'?'<button class="btn s r" onclick="pOptOut()" title="يسجّل لا تراسل في كل الجداول المربوطة">🚫 لا تراسل</button>':'')+'</div><div id="pact"></div>'+'<div class="mut" style="margin-top:8px;font-size:11.5px">'+[p.phone?'📞 <span dir="ltr">'+esc(p.phone)+'</span>':'',p.city?'📍 '+esc(p.city):'',p.course_interest?'🎯 '+esc(p.course_interest):''].filter(Boolean).join(' · ')+'</div></div>'
+      '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">'+(p.st!=='optout'&&String(p.phone||'').replace(/[^0-9]/g,'').length>=9?'<button class="btn s" style="background:#D4A853;color:#14233c" data-n="'+esc(String(p.phone||'').replace(/[^0-9]/g,'').slice(-9))+'" onclick="hbrReply(this.dataset.n)" title="افتح المحادثة واكتب ردك">💬 رد</button> ':'')+'<button class="btn s" onclick="pEdit()" title="تعديل الاسم والجوال والبريد والمدينة">✎ تعديل</button>'+(typeof mcdBtn==='function'?mcdBtn(p,m):'')+(p.st!=='optout'?'<button class="btn s r" onclick="pOptOut()" title="يسجّل لا تراسل في كل الجداول المربوطة">🚫 لا تراسل</button>':'')+'</div><div id="pact"></div>'+'<div class="mut" style="margin-top:8px;font-size:11.5px">'+[p.phone?'📞 <span dir="ltr">'+esc(p.phone)+'</span>':'',p.city?'📍 '+esc(p.city):'',p.course_interest?'🎯 '+esc(p.course_interest):''].filter(Boolean).join(' · ')+'</div></div>'
   }).catch(function(){$('pd').innerHTML='<div class="card mut">تعذّر التحميل</div>'})}
 /* 👥 العملاء (تصميم معتمد docs/mockups/customers-chats.html 2026-10-21): محادثة لكل عميل + شرائط رفيعة + التنبيهات + المسودة + 🧠 العقل. كل سطر/تنبيه يفتح المحادثة */
 /* ↩ زر الرجوع العام (تصميم docs/mockups/v2-back-button.png 2026-10-29 + مراجعة «خريطة النظام» الست):
@@ -3541,6 +3553,44 @@ function waAddSave(){var ph=wadPh($('wadph').value),g=$('wadg').value,b=$('wadsa
   gapi('action','waAddPerson',{phone:ph,source:$('wadsrc').value,course:$('wadcr').value,gender:g,stop:stop,chat:WAD.chat||'',customer:cu?cu.value:''}).then(function(j){if(j&&j.ok===false)throw new Error(j.error||'تعذّر الحفظ');var d=(j&&j.data)||j||{};
     waAddClose();alert('✅ '+(d.created?'أُضيف العميل':'العميل موجود — حُدّث جنسه وبرنامجه')+(d.lines?' · سُجّلت '+d.added+' رسالة'+(d.duplicates?' ('+d.duplicates+' مسجّلة من قبل)':''):'')+(d.suppressed?' · ⛔ صار في «لا تراسل»':''));
     if(TAB==='persons'&&typeof hbLoad==='function')hbLoad(true);if(d.person_id&&typeof hbOpen==='function')try{hbOpen(d.person_id)}catch(e){}}).catch(function(e){b.disabled=false;b.textContent='💾 احفظ العميل وسجّل المحادثة';alert(e.message)})}
+</script><script>
+var MCD={};
+function mcdBtn(p,m){if(typeof HB==='undefined'||HB.owner!==true||!p)return '';return '<button class="btn s" onclick="mcdOpen()" title="'+(m&&m.no?'بطاقة عضويته رقم '+esc(m.no)+': نزّل صورتها وأرسلها له على واتساب بنفسك':'إصدار بطاقة عضوية مجانية لمن طلبها ولم تصله آلياً — بنفس شروط الإصدار الآلي (18+، جوال سعودي، سقف الحملة)')+'">🪪 '+(m&&m.no?'بطاقة العضوية':'إصدار بطاقة')+'</button>'}
+function mcdClose(){var b=$('mcdbg');if(b)b.remove()}
+function mcdOpen(){var p=(typeof PCUR!=='undefined'&&PCUR)||{};if(!p.phone){alert('لا جوال في ملف هذا الشخص — أضف جواله أولاً من «✎ تعديل»');return}
+  MCD={p:p,res:null};mcdClose();var d=document.createElement('div');d.className='mcd-bg';d.id='mcdbg';d.onclick=function(e){if(e.target===d)mcdClose()};
+  d.innerHTML='<div class="mcd"><h3>🪪 إصدار بطاقة عضوية يدوياً</h3><div class="mut">عميل طلب بطاقته ولم تصله آلياً؟ أصدرها هنا وأسعده بها اليوم 🎁</div><div id="mcdbody" class="mut" style="margin-top:10px">جارٍ التحقق…</div></div>';
+  document.body.appendChild(d);
+  gapi('action','memberIssueManual',{phone:p.phone,person_id:p.person_id||PSEL||'',dry:true}).then(function(j){if(j&&j.ok===false)throw new Error(j.error||'تعذّر التحقق');var r=(j&&j.data)||j||{};
+    if(r.existing){MCD.res={again:true,member_no:r.existing.member_no,name:p.name||'',issued_at:r.existing.issued_at};return mcdDone()}
+    $('mcdbody').innerHTML='<label>الاسم كما يُكتب على البطاقة *</label><input type="text" id="mcdname" maxlength="120" value="'+esc(String(p.name||'').replace(/^@/,''))+'" title="اكتب الاسم كما كتبه العميل في طلبه">'+
+      '<label>البريد (اختياري)</label><input type="email" id="mcdmail" value="'+esc(p.email||'')+'" dir="ltr">'+
+      '<label>مصدر الطلب *</label><select id="mcdsrc" onchange="$(\'mcdordw\').style.display=this.value===\'طلب سلة\'?\'\':\'none\'"><option value="">اختر…</option>'+(r.sources||[]).map(function(s){return '<option>'+esc(s)+'</option>'}).join('')+'</select>'+
+      '<div id="mcdordw" style="display:none"><label>رقم طلب سلة *</label><input type="text" id="mcdord" inputmode="numeric" dir="ltr" placeholder="307466743" title="من صفحة الطلب في سلة — يمنع إصدارها مرة ثانية إذا وصل الطلب لاحقاً"></div>'+
+      '<label class="mcdchk"><input type="checkbox" id="mcdadult"> أقرّ العميل بأن عمره 18 سنة فأكثر (إلزامي)</label>'+
+      '<div class="mcdnote">📱 الجوال: <span dir="ltr">…'+esc(String(p.phone).replace(/\D/g,'').slice(-4))+'</span> · الحملة: البطاقة المجانية — متبقٍ <b>'+r.remaining+'</b> من '+r.cap+'<br>يتحقق النظام قبل الإصدار: جوال سعودي فقط · لا بطاقة ثانية لنفس الشخص · سقف الحملة. وتُحفظ مع الإقرار ووقت الإصدار ويُسجَّل الإصدار باسمك.</div>'+
+      '<div class="mcdrow"><button class="btn s" id="mcdgo" style="background:#D4A853;color:#14233c" onclick="mcdIssue()">✅ أصدر البطاقة</button><button class="btn s" onclick="mcdClose()">إلغاء</button></div>'}).catch(function(e){$('mcdbody').innerHTML='<span style="color:#e04848">'+esc(e.message)+'</span>'})}
+function mcdIssue(){var nm=$('mcdname').value.trim(),src=$('mcdsrc').value,ord=($('mcdord').value||'').replace(/\D/g,''),b=$('mcdgo');
+  if(!nm){alert('اكتب الاسم — يُطبع على البطاقة');$('mcdname').focus();return}
+  if(!src){alert('اختر مصدر الطلب');$('mcdsrc').focus();return}
+  if(src==='طلب سلة'&&!ord){alert('اكتب رقم طلب سلة');$('mcdord').focus();return}
+  if(!$('mcdadult').checked){alert('لا بطاقة بلا إقرار 18+');return}
+  b.disabled=true;b.textContent='جارٍ الإصدار…';
+  gapi('action','memberIssueManual',{phone:MCD.p.phone,person_id:MCD.p.person_id||PSEL||'',name:nm,email:$('mcdmail').value.trim(),source:src,salla_order:ord,adult:true}).then(function(j){if(j&&j.ok===false)throw new Error(j.error||'تعذّر الإصدار');var r=(j&&j.data)||j||{};if(r.ok===false)throw new Error(r.error||'لم تُصدر');
+    MCD.res=r;mcdDone();if(PSEL)try{pOpen(PSEL)}catch(e){}}).catch(function(e){b.disabled=false;b.textContent='✅ أصدر البطاقة';alert(e.message)})}
+function mcdText(){var r=MCD.res||{};return r.text||('معك أكاديمية السعد الرياضية – قسم التسويق 🌟\nكابتن '+(r.name||MCD.p.name||'')+'، بطاقة عضويتك مجانية، ورقمها: '+r.member_no+'\nتصلك صورتها في الرسالة التالية.\n\nالأعضاء أول من يعرف جديدنا 🔔\nالشروط والأحكام: alsaad-academy.com/membership\n\nوصلتك البطاقة؟ رد بكلمة: نعم')}
+function mcdDone(){var r=MCD.res,wa=String(MCD.p.phone||'').replace(/\D/g,'');if(wa.charAt(0)==='0')wa='966'+wa.slice(1);
+  $('mcdbody').innerHTML='<div class="mcdres"><b>'+(r.again?'🪪 لديه بطاقة رقم '+esc(r.member_no)+' — لم تُصدر جديدة':'✅ صدرت البطاقة · الرقم '+esc(r.member_no))+'</b>'+
+    '<canvas id="mcdcv"></canvas><div class="mcdrow"><button class="btn s" onclick="mcdSave()" title="ينزّل صورة البطاقة لترفقها في المحادثة">⬇️ تنزيل صورة البطاقة</button>'+
+    (MCD.p.st==='optout'?'<span class="mut">🚫 طلب «لا تراسل» — لا ترسل له</span>':'<a class="btn s" style="background:#25D366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/'+wa+'?text='+encodeURIComponent(mcdText())+'" title="يفتح محادثته في واتساب والنص جاهز — أرفق الصورة واضغط إرسال بنفسك">'+(typeof ico==='function'?ico('wa',14)+' ':'')+'أرسلها على واتساب ↗</a>')+
+    '<button class="btn s" onclick="mcdClose()">إغلاق</button></div><div class="mut" style="margin-top:6px">لا يُرسل النظام شيئاً بنفسه — النص يُفتح جاهزاً في واتساب وترفق الصورة أنت.</div></div>';mcdDraw()}
+function mcdDraw(){var cv=$('mcdcv'),r=MCD.res;if(!cv)return;var base=(typeof SITE!=='undefined'&&SITE?SITE:location.origin+location.pathname.split('v2')[0])+'brand/',bg=new Image(),lg=new Image(),n=0;bg.crossOrigin=lg.crossOrigin='anonymous';
+  var go=function(){var W=1578,H=996,x=cv.getContext('2d');cv.width=W;cv.height=H;x.drawImage(bg,0,0,W,H);if(lg.complete&&lg.naturalWidth)x.drawImage(lg,73,560,300,200);
+    var fit=function(t,max,size){var f=size;do{x.font='700 '+f+'px Tajawal, sans-serif';f-=2}while(x.measureText(t).width>max&&f>16)};
+    var val=function(t,y,ltr){x.fillStyle='#FFFFFF';x.textBaseline='alphabetic';x.direction=ltr?'ltr':'rtl';x.textAlign=ltr?'left':'right';fit(t,820,ltr?40:46);x.fillText(t,ltr?492:1318,y)};
+    val(String(r.name||MCD.p.name||''),385);val(String(r.member_no||''),515,true);val(r.issued_at?String(r.issued_at).slice(0,10):new Date().toISOString().slice(0,10),652,true)};
+  var done=function(){if(++n===2)go()};bg.onload=done;bg.onerror=function(){cv.remove()};lg.onload=lg.onerror=done;bg.src=base+'member-card-v2.png';lg.src=base+'logo-transparent.png'}
+function mcdSave(){var cv=$('mcdcv');if(!cv){alert('تعذّر رسم البطاقة');return}try{var a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='membership-'+MCD.res.member_no+'.png';document.body.appendChild(a);a.click();a.remove()}catch(e){alert('اضغط مطوّلاً على البطاقة ثم «حفظ الصورة»')}}
 </script><script>// 📲 إرسال واتساب بالتتابع (موافقة المالك 2026-12-15، docs/mockups/wa-next-queue-2026-12-15.png): حتى 10 أسماء محددة، محادثة واحدة في كل مرة.
 // المالك يضغط «إرسال» في واتساب بيده، ثم ضغطة واحدة هنا تسجّل «أُرسل» وتفتح الاسم التالي. لا إرسال آلي ولا فتح عدة محادثات معاً (حُظر الرقم 2026-12-12).
 var WQ={L:[],i:0,ok:0,sk:0,busy:false},WQ_MAX=10;
