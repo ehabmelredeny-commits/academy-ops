@@ -3588,8 +3588,12 @@ function mcdDraw(){var cv=$('mcdcv'),r=MCD.res;if(!cv)return;var base=(typeof SI
   var go=function(){var W=1578,H=996,x=cv.getContext('2d');cv.width=W;cv.height=H;x.drawImage(bg,0,0,W,H);if(lg.complete&&lg.naturalWidth)x.drawImage(lg,73,560,300,200);
     var fit=function(t,max,size){var f=size;do{x.font='700 '+f+'px Tajawal, sans-serif';f-=2}while(x.measureText(t).width>max&&f>16)};
     var val=function(t,y,ltr){x.fillStyle='#FFFFFF';x.textBaseline='alphabetic';x.direction=ltr?'ltr':'rtl';x.textAlign=ltr?'left':'right';fit(t,820,ltr?40:46);x.fillText(t,ltr?492:1318,y)};
-    val(String(r.name||MCD.p.name||''),385);val(String(r.member_no||''),515,true);val(r.issued_at?String(r.issued_at).slice(0,10):new Date().toISOString().slice(0,10),652,true)};
-  var done=function(){if(++n===2)go()};bg.onload=done;bg.onerror=function(){cv.remove()};lg.onload=lg.onerror=done;bg.src=base+'member-card-v2.png';lg.src=base+'logo-transparent.png'}
+    val(String(r.name||MCD.p.name||''),385);val(String(r.member_no||''),515,true);val(r.issued_at?String(r.issued_at).slice(0,10):new Date().toISOString().slice(0,10),652,true);
+    /* QR رابط الترشيح برقم العضو — مثل بطاقة البوابة (drawCard في academic-pages.js) نفس المكان والحجم */
+    var q=document.createElement('div');if(window.QRCode&&r.member_no){try{new QRCode(q,{text:base.slice(0,-6)+'register/?ref='+encodeURIComponent(r.member_no),width:255,height:255,colorDark:'#0B2D4B',correctLevel:QRCode.CorrectLevel.M});var qc=q.querySelector('canvas');if(qc)x.drawImage(qc,96,201,255,255)}catch(e){}}};
+  var done=function(){if(++n===3)go()};bg.onload=done;bg.onerror=function(){cv.remove()};lg.onload=lg.onerror=done;
+  if(window.QRCode)done();else{var qs=document.createElement('script');qs.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';qs.onload=qs.onerror=done;document.head.appendChild(qs)}
+  bg.src=base+'member-card-v2.png';lg.src=base+'logo-transparent.png'}
 function mcdSave(){var cv=$('mcdcv');if(!cv){alert('تعذّر رسم البطاقة');return}try{var a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='membership-'+MCD.res.member_no+'.png';document.body.appendChild(a);a.click();a.remove()}catch(e){alert('اضغط مطوّلاً على البطاقة ثم «حفظ الصورة»')}}
 </script><script>
 function mgBlock(p){var pid=(p&&p.person_id)||(typeof PSEL!=='undefined'?PSEL:'');if(!pid)return '';setTimeout(function(){mgLoad(pid)},0);return '<div id="mgw"></div>'}
