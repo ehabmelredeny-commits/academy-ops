@@ -4,5 +4,6 @@ Allow: /membership/
 Allow: /privacy/
 Allow: /terms/
 Allow: /verify/
+Allow: /media/free-ch1.jpg
 Disallow: /
 Sitemap: https://alsaad-academy.com/sitemap.xml
