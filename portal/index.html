@@ -178,7 +178,7 @@ function refundCard(){var el=$('rfd');if(!el||!SESS)return;rpc('ac_refund_option
 function rfAsk(kind){var q=RFO.quote,to=null,msg;
   if(kind==='نقل'){var cs=RFO.cohorts||[];if(!cs.length){alert('لا توجد دفعات قادمة متاحة للنقل الآن — تواصل معنا');return}
     var pick=prompt('اكتب رقم الدفعة التي تريد النقل إليها:\n'+cs.map(function(c,i){return (i+1)+') '+c.program+' — '+c.name+' · '+(c.start||'')}).join('\n'));var i=Number(pick)-1;if(!(i>=0&&cs[i]))return;to=cs[i].id;
-    msg='⚠️ تنبيه مهم قبل النقل\n\nسيُنقل تسجيلك إلى: '+cs[i].name+'\nالمبلغ الذي دفعته يُنقل كاملاً، وإن اختلف السعر يُضاف لك رصيد أو تدفع الفرق.\nالنقل بعد بدء الدفعة متاح مرة واحدة فقط.\n\nهل تريد إرسال طلب النقل؟';}
+    msg='⚠️ تنبيه مهم قبل النقل\n\nسيُنقل تسجيلك إلى: '+cs[i].name+'\nالمبلغ الذي دفعته يُنقل كاملاً، ولا تدفع أي زيادة إذا بقيت في البرنامج نفسه. إذا اخترت برنامجاً آخر سعره أعلى تدفع الفرق.\nالنقل متاح مرة واحدة.\n\nهل تريد إرسال طلب النقل؟';}
   else msg='⚠️ تنبيه مهم قبل الإلغاء\n\nإلغاء التسجيل يعني خروجك من الدفعة وفقدان مقعدك، ولا يمكن التراجع بعد التنفيذ.\n\nالمبلغ المتوقع استرداده: '+q.amount+' ر.س ('+q.pct+'% من '+q.paid+')\nالسبب: '+q.rule+'\n'+q.note+'\n\nبديل أفضل: يمكنك النقل لدفعة لاحقة دون خسارة.\n\nهل أنت متأكد من طلب الإلغاء؟';
   if(!confirm(msg))return;var why=prompt('سبب الطلب (اختياري):')||'';
   rpc('ac_refund_request',{token:SESS,enrollment_id:RFO.enrollment_id,kind:kind,to_cohort_id:to,reason:why}).then(function(r){alert(r.ok?'✓ وصل طلبك وسيُراجع خلال يومي عمل':(r.error||'تعذّر الإرسال'));refundCard()}).catch(function(){alert('تعذّر الاتصال')})}
