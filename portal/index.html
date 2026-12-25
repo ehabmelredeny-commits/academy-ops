@@ -21,6 +21,8 @@ a{color:var(--a)}button{font:inherit;color:inherit}
 .m{height:8px;background:var(--soft);border-radius:9px;position:relative;margin:5px 0}.m i{position:absolute;inset-inline-start:0;top:0;bottom:0;border-radius:9px}
 .m u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.5}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.st{border:1px solid var(--line);border-radius:12px;padding:9px}.st b{display:block;font-size:23px;font-weight:800}
+@media (orientation:landscape) and (max-height:520px) and (pointer:coarse){.lvf.on{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;aspect-ratio:auto!important;margin:0!important;border-radius:0!important;z-index:2147483000}body:has(.lvf.on){overflow:hidden}}
+.lsn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:11px;padding:7px 10px;margin-top:6px}.lsn.on{border:2px solid #D4A853;background:rgba(212,168,83,.14)}.lsn b{flex:1;font-size:13.5px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--soft);font-size:13.5px}.row:last-child{border:0}
 .chip{display:inline-block;font-size:11.5px;padding:1px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}.cg{background:var(--gs);color:var(--g)}.cw{background:var(--ws);color:var(--w)}.cb{background:var(--bs);color:var(--b)}.co{background:var(--goldS);color:#8a6a16}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:6px 13px;border-radius:11px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:500;text-decoration:none;color:var(--ink);cursor:pointer}
@@ -255,7 +257,7 @@ function cgPrint(){document.body.classList.add('tnprint');setTimeout(function(){
    الفيديو يُشغَّل داخل البوابة فقط في نافذة الجلسة + علامة مائية متحركة (الاسم + آخر 4 أرقام) · نبضة بقاء كل 5 دقائق فقط والصفحة ظاهرة · لا استطلاع أسرع من 5 دقائق. */
 var LV={j:null,sid:null,end:0,stay:0,need:0,pm:5,last:0,pt:null,wt:null,et:null},RVW=null;
 var LVNOTE='حضورك يُحتسب ببقائك 80% من وقت المحاضرة';
-function lvStop(){clearTimeout(LV.pt);clearInterval(LV.wt);clearTimeout(LV.et);LV.pt=LV.wt=LV.et=null}
+function lvStop(){clearTimeout(LV.lt);clearTimeout(LV.pt);clearInterval(LV.wt);clearTimeout(LV.et);LV.pt=LV.wt=LV.et=null}
 function liveUI(){var el=$('live');if(!el||!SESS)return;
   if(LV.j&&Date.now()<LV.end){lvPlayer();rvwUI();return}
   rpc('ac_live',{token:SESS}).then(function(r){var L=r&&r.live,dc=r&&r.declare,h='';
@@ -269,19 +271,40 @@ function liveUI(){var el=$('live');if(!el||!SESS)return;
   el.innerHTML=h;rvwUI();
   if(L&&!L.open)setTimeout(liveUI,60000)}).catch(function(){})}
 function liveJoin(b){b.disabled=true;var v=b.dataset.v==='1',w=v?null:window.open('about:blank','_blank');rpc('ac_live_join',{token:SESS,session_id:b.dataset.id}).then(function(r){b.disabled=false;if(!r.ok){if(w)w.close();alert({time:'خارج وقت الجلسة',day:'لا جلسة أونلاين اليوم',not_enrolled:'لست مسجّلاً في هذه الدفعة'}[r.reason]||'تعذّر الدخول');return}
-  if(r.video){LV.j=r;LV.sid=b.dataset.id;LV.pm=r.ping_min||5;LV.stay=r.stay_min||0;LV.need=r.need_min||0;LV.end=Date.now()+(r.ends_in||0)*1000;LV.last=Date.now();lvPlayer();return}
+  if(r.video||r.lessons){LV.j=r;LV.sid=b.dataset.id;LV.pm=r.ping_min||5;LV.stay=r.stay_min||0;LV.need=r.need_min||0;LV.end=Date.now()+(r.ends_in||0)*1000;LV.last=Date.now();LV.cur=0;LV.tr=0;lvPlayer();return}
   if(w)w.location.href=r.url;else location.href=r.url}).catch(function(){b.disabled=false;if(w)w.close();alert('تعذّر الاتصال')})}
-function lvFrame(id,src,wm){return '<div id="'+id+'" style="position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin-top:8px" oncontextmenu="return false">'+
-  '<iframe src="'+esc(src)+'" allow="autoplay" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>'+
+function lvFrame(id,src,wm){var o=document.querySelectorAll('.lvf.on');for(var i=0;i<o.length;i++)o[i].classList.remove('on');
+  return '<div id="'+id+'" class="lvf on" style="position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin-top:8px" oncontextmenu="return false">'+
+  '<div class="lvsrc">'+lvIfr(src)+'</div>'+
   '<div class="lvwm" style="position:absolute;top:12%;left:12%;pointer-events:none;color:#fff;opacity:.38;font-size:15px;font-weight:800;text-shadow:0 0 4px #000;white-space:nowrap;transition:top 1.2s,left 1.2s;z-index:2">'+esc(wm||'')+'</div></div>'+
   '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" data-f="'+id+'" onclick="lvFull(this)">⛶ ملء الشاشة</button></div>'}
 function lvMoveWm(){var w=document.querySelectorAll('.lvwm');for(var i=0;i<w.length;i++){w[i].style.top=(5+Math.random()*75)+'%';w[i].style.left=(3+Math.random()*60)+'%'}}
-function lvFull(b){var e=$(b.dataset.f);if(!e)return;var f=e.requestFullscreen||e.webkitRequestFullscreen;if(f)f.call(e)}
-function lvStayTxt(){return '⏱ '+LVNOTE+' · بقيت '+LV.stay+' من '+LV.need+' دقيقة مطلوبة'+(LV.stay+LV.pm>=LV.need?' <span class="chip cg">✓ حضورك مكتمل</span>':'')}
+function lvFull(b){var e=$(b.dataset.f);if(!e)return;var f=e.requestFullscreen||e.webkitRequestFullscreen;if(f)f.call(e);else alert('أدر جوالك بالعرض لتملأ الصورة الشاشة')}
+/* 🎬 دروس المحاضرة (docs/supabase-v2-lessons.sql، موافقة المالك 2026-12-26): اختيار الدرس محلي — لا يعيد الدخول ولا يلمس نبضات الحضور */
+function lvIfr(src){if(!src)return '';var y=src.indexOf('https://www.youtube-nocookie.com/')===0;
+  return '<iframe src="'+esc(src)+'" allow="autoplay; encrypted-media" referrerpolicy="'+(y?'strict-origin-when-cross-origin':'no-referrer')+'" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>'}
+function lsMsg(t){return '<div class="lsmsg" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:#fff;font-size:14px">'+t+'</div>'}
+function lsSet(id,h){var e=$(id),s=e&&e.querySelector('.lvsrc');if(s)s.innerHTML=h}
+function lsDur(s){s=Number(s)||0;if(!s)return '';var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=('0'+s%60).slice(-2);return h?h+':'+('0'+m).slice(-2)+':'+x:m+':'+x}
+function lsCnt(n){return n===1?'درس واحد':n===2?'درسان':n<11?n+' دروس':n+' درساً'}
+function lsTot(L){var t=0;for(var i=0;i<L.length;i++){if(!L[i].dur)return '';t+=Number(L[i].dur)}var m=Math.round(t/60),h=Math.floor(m/60);m=m%60;
+  var a=h===1?'ساعة':h===2?'ساعتان':h?h+' ساعات':'';return ' · '+(a&&m?a+' و'+m+' دقيقة':a||m+' دقيقة')}
+function lsRows(L,cur,fn){return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:12px"><b>دروس هذه المحاضرة</b><span class="xs mut">'+lsCnt(L.length)+lsTot(L)+'</span></div>'+
+  L.map(function(x,i){var on=i===cur;return '<div class="lsn'+(on?' on':'')+'"><b>الدرس '+(i+1)+(x.title?' · '+esc(x.title):'')+'</b><span class="xs mut" dir="ltr">'+lsDur(x.dur)+'</span><button class="btn'+(on?' p':'')+'" data-i="'+i+'" onclick="'+fn+'(this)">'+(on?'يُعرض الآن':'شاهد')+'</button></div>'}).join('')}
+function lvPick(b){var i=Number(b.dataset.i);if(!LV.j||(i===LV.cur&&LV.url))return;LV.cur=i;LV.url=null;LV.tr=0;lvLes()}
+function lvLes(){var L=LV.j&&LV.j.lessons;if(!L||!$('lvp'))return;var x=L[LV.cur]||L[LV.cur=0];$('lvl').innerHTML=lsRows(L,LV.cur,'lvPick');clearTimeout(LV.lt);
+  if(x.url){if(LV.url!==x.url){LV.url=x.url;lsSet('lvp',lvIfr(x.url))}return}
+  LV.url=null;if(x.none){lsSet('lvp',lsMsg('هذا الدرس غير متاح الآن. اختر درساً آخر أو تواصل مع الأكاديمية'));return}
+  lsSet('lvp',lsMsg(x.shut?'أوقفت الإدارة عرض الدروس مؤقتاً':(LV.tr||0)<15?'⏳ يُجهَّز الدرس لك، لحظات…':'تأخّر تجهيز الدرس. نحاول تلقائياً، وحضورك محسوب ما دامت الصفحة ظاهرة'));LV.lt=setTimeout(lvLoad,(LV.tr||0)<15?4000:20000)}
+function lvLoad(){var sid=LV.sid;if(!LV.j||!$('lvp'))return;LV.tr=(LV.tr||0)+1;rpc('ac_lessons_live',{token:SESS,session_id:sid}).then(function(r){if(!LV.j||LV.sid!==sid)return;
+  if(r&&r.ok&&r.lessons){var c=(LV.j.lessons[LV.cur]||{}).id;LV.j.lessons=r.lessons;for(var i=0;i<r.lessons.length;i++)if(r.lessons[i].id===c)LV.cur=i;if((r.lessons[LV.cur]||{}).url)LV.tr=0}
+  lvLes()}).catch(function(){LV.lt=setTimeout(lvLoad,8000)})}
+function lvStayTxt(){return '⏱ '+LVNOTE+' · بقيت '+LV.stay+' من '+LV.need+' دقيقة مطلوبة'+(LV.stay+LV.pm>=LV.need?' <span class="chip cg">✓ حضورك مكتمل</span>':'')+(LV.j&&LV.j.lessons&&LV.need?'<div style="height:7px;background:rgba(127,127,127,.25);border-radius:6px;overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:'+Math.min(100,Math.round(LV.stay*100/LV.need))+'%;background:#D4A853"></i></div>':'')}
 function lvPlayer(){var el=$('live'),r=LV.j;if(!el||!r)return;lvStop();
-  el.innerHTML='<div class="card" style="border:2px solid #D4A853"><h3>🎥 الدخول للمحاضرة — استثمر كل دقيقة</h3>'+lvFrame('lvp',r.video,r.wm)+
+  el.innerHTML='<div class="card" style="border:2px solid #D4A853"><h3>🎥 الدخول للمحاضرة — استثمر كل دقيقة</h3>'+lvFrame('lvp',r.lessons?'':r.video,r.wm)+
     '<div class="xs" id="lvs" style="margin-top:6px">'+lvStayTxt()+'</div><div class="xs mut">أبقِ هذه الصفحة ظاهرة أثناء المشاهدة — يتوقف احتساب البقاء إن انتقلت لتطبيق أو تبويب آخر</div>'+
-    (r.meet?'<a class="btn" style="width:100%;margin-top:8px" href="'+esc(r.meet)+'" target="_blank" rel="noopener">🎙 سؤالك للمدرّب مباشرة — ادخل Google Meet</a>':'')+'<div id="lvd"></div></div>';
+    (r.meet?'<a class="btn" style="width:100%;margin-top:8px" href="'+esc(r.meet)+'" target="_blank" rel="noopener">🎙 سؤالك للمدرّب مباشرة — ادخل Google Meet</a>':'')+(r.lessons?'<div id="lvl"></div>':'')+'<div id="lvd"></div></div>';
+  if(r.lessons){LV.url=null;lvLes()}
   LV.wt=setInterval(lvMoveWm,60000);LV.et=setTimeout(lvEnd,Math.max(0,LV.end-Date.now()));lvSched()}
 function lvSched(){clearTimeout(LV.pt);if(!LV.j||document.hidden)return;LV.pt=setTimeout(lvPing,Math.max(0,LV.last+LV.pm*60000+5000-Date.now()))}
 function lvPing(){if(!LV.j||!$('lvp')){lvStop();return}if(document.hidden)return;LV.last=Date.now();
@@ -301,7 +324,19 @@ function rvwUI(){var el=$('rvw');if(!el||!SESS)return;if(RVW)return rvwDraw();rp
 function rvwDraw(){var el=$('rvw');if(!el)return;if(!RVW||!RVW.length){el.innerHTML='';return}
   el.innerHTML='<div class="card"><h3>📼 مراجعة المحاضرات <span class="r xs mut">ثبّت معلومتك قبل الاختبار</span></h3>'+RVW.map(function(x){return '<div class="row"><span><b>'+esc(x.n)+'</b> · '+esc(x.topic||'محاضرة')+' <span class="xs mut">'+esc(dAr(x.day,{day:'numeric',month:'short'}))+' · متاحة حتى '+esc(dAr(x.until,{day:'numeric',month:'short'}))+'</span></span><button class="btn" data-id="'+esc(x.id)+'" onclick="rvwOpen(this)">▶ شاهد</button></div>'}).join('')+
   '<div id="rvp"></div><div class="xs mut" style="margin-top:6px">المراجعة متاحة 30 يوماً بعد اختبارك النهائي أو نهاية الدفعة · لا تؤثر على الحضور</div></div>'}
-function rvwOpen(b){b.disabled=true;rpc('ac_review_open',{token:SESS,session_id:b.dataset.id}).then(function(r){b.disabled=false;var p=$('rvp');if(!p)return;
+/* مراجعة جلسة دروس: الملف يُفتح عند ضغط «شاهد» فقط ثم يُقفل بعد 3 ساعات */
+var RL={x:null,cur:-1,n:0,t:null};
+function rlClose(){RL.n++;clearTimeout(RL.t);RL.x=null;clearInterval(LV.rw);$('rvp').innerHTML=''}
+function rlOpen(x){var p=$('rvp');RL.n++;clearTimeout(RL.t);RL.x=x;RL.cur=-1;
+  p.innerHTML='<div style="margin-top:8px"><b class="sm">الجلسة '+esc(x.n)+(x.topic?' · '+esc(x.topic):'')+'</b><button class="btn" style="float:left;min-height:28px" onclick="rlClose()">✕</button><div id="rlf"></div><div id="rll">'+lsRows(x.lessons,-1,'rlPick')+'</div></div>';p.scrollIntoView({behavior:'smooth',block:'start'})}
+function rlPick(b){var i=Number(b.dataset.i),x=RL.x;if(!x)return;clearTimeout(RL.t);RL.cur=i;$('rll').innerHTML=lsRows(x.lessons,i,'rlPick');if(!$('rvf'))$('rlf').innerHTML=lvFrame('rvf','','');
+  lsSet('rvf',lsMsg('⏳ يُجهَّز الدرس لك، لحظات…'));$('rvf').scrollIntoView({behavior:'smooth',block:'center'});rlLoad(x.lessons[i].id,++RL.n,0)}
+function rlLoad(id,n,k){rpc('ac_review_lesson',{token:SESS,lesson_id:id}).then(function(r){if(n!==RL.n||!$('rvf'))return;
+  if(!r||!r.ok){lsSet('rvf',lsMsg({expired:'انتهت مدة المراجعة لهذه المحاضرة',live:'المحاضرة تُعرض الآن. ادخلها من بطاقة «الدخول للمحاضرة»',none:'هذا الدرس غير متاح الآن. اختر درساً آخر أو تواصل مع الأكاديمية'}[r&&r.reason]||'تعذّر الفتح'));return}
+  if(!r.ready){if(k>=30){lsSet('rvf',lsMsg('تأخّر تجهيز الدرس. اضغط «شاهد» مرة أخرى بعد دقائق'));return}RL.t=setTimeout(function(){rlLoad(id,n,k+1)},4000);return}
+  var w=$('rvf').querySelector('.lvwm');if(w)w.textContent=r.wm||'';lsSet('rvf',lvIfr(r.url));clearInterval(LV.rw);LV.rw=setInterval(function(){if(!$('rvf'))return clearInterval(LV.rw);lvMoveWm()},60000)
+  }).catch(function(){if(n===RL.n)lsSet('rvf',lsMsg('تعذّر الاتصال. اضغط «شاهد» مرة أخرى'))})}
+function rvwOpen(b){var it=(RVW||[]).filter(function(x){return String(x.id)===b.dataset.id})[0];if(it&&it.lessons)return rlOpen(it);RL.n++;clearTimeout(RL.t);b.disabled=true;rpc('ac_review_open',{token:SESS,session_id:b.dataset.id}).then(function(r){b.disabled=false;var p=$('rvp');if(!p)return;
   if(!r||!r.ok){p.innerHTML='<div class="xs" style="color:var(--b)">'+({expired:'انتهت مدة المراجعة لهذه المحاضرة',live:'المحاضرة تُعرض الآن — ادخلها من بطاقة «الدخول للمحاضرة»',not_found:'غير متاحة'}[r&&r.reason]||'تعذّر الفتح')+'</div>';return}
   p.innerHTML='<div style="margin-top:8px"><b class="sm">الجلسة '+esc(r.n)+(r.topic?' · '+esc(r.topic):'')+'</b><button class="btn" style="float:left;min-height:28px" onclick="clearInterval(LV.rw);$(&quot;rvp&quot;).innerHTML=&quot;&quot;">✕</button>'+lvFrame('rvf',r.video,r.wm)+'</div>';
   clearInterval(LV.rw);LV.rw=setInterval(function(){if(!$('rvf'))return clearInterval(LV.rw);lvMoveWm()},60000);p.scrollIntoView({behavior:'smooth',block:'start'})}).catch(function(){b.disabled=false;alert('تعذّر الاتصال')})}
